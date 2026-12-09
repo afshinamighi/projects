@@ -70,7 +70,13 @@
 
   <section class="card">
     <h2><span class="step">4</span> Hidden data to clean</h2>
-    <p class="hint">Personal data often hides outside the main text. These options apply to Word, Excel, PowerPoint and PDF (coming in versions 3–4); text files have no hidden data.</p>
+    <p class="hint">Personal data often hides outside the main text. Applied to Word files now; PDF (v3), Excel and PowerPoint (v4) follow. Text files have no hidden data.
+      An unticked option leaves that content <strong>untouched and unchecked</strong>.</p>
+    <ul class="hint tight">
+      <li>Comments are removed · tracked changes are accepted (deleted text is really gone) · author fields are emptied, title/subject are checked</li>
+      <li>Headers, footers and footnotes are checked like the main text · hidden text is removed</li>
+      <li>Images are kept; files with images are flagged in the log (text inside images needs OCR)</li>
+    </ul>
     <div class="grid-checks">
       {% for id, label in hidden %}
       <label><input type="checkbox" name="hidden" value="{{ id }}" checked> {{ label }}</label>

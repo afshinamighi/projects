@@ -10,12 +10,21 @@ from .text import TextAdapter
 
 ADAPTERS = [TextAdapter()]
 
+# Word needs lxml; the app still starts (text formats only) if it is missing.
+try:
+    from .doc import DocAdapter
+    from .docx import DocxAdapter
+
+    ADAPTERS += [DocxAdapter(), DocAdapter()]
+except ImportError:  # pragma: no cover
+    pass
+
 # Formats on the roadmap: shown in the log when such a file is skipped.
 PLANNED = {
-    ".csv": "version 2", ".tsv": "version 2", ".html": "version 2", ".htm": "version 2",
-    ".xml": "version 2", ".json": "version 2",
-    ".docx": "version 3", ".doc": "version 3", ".xlsx": "version 3", ".pptx": "version 3",
-    ".pdf": "version 4",
+    ".pdf": "version 3",
+    ".xlsx": "version 4", ".pptx": "version 4",
+    ".csv": "version 5", ".tsv": "version 5", ".html": "version 5", ".htm": "version 5",
+    ".xml": "version 5", ".json": "version 5",
 }
 
 _BY_EXT: Dict[str, Adapter] = {ext: a for a in ADAPTERS for ext in a.extensions}

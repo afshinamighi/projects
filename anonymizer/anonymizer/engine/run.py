@@ -60,7 +60,7 @@ class Occurrence:
     end: int
     entity_type: str
     score: float
-    source: str                        # detected | propagated | name-part | manual
+    source: str                        # detected | propagated | name-part | metadata | manual
     included: bool = True
 
 
@@ -182,14 +182,21 @@ class Run:
         cfg = self.config
         self.log.info(f"Scanning source folder (with subfolders): {self.source_root}")
         self.log.info(f"Target folder: {self.target_root}")
+        used_targets: set = set()
         for path in scanner.scan(self.source_root, self.target_root):
             adapter = adapter_for(path)
             rel = str(path.relative_to(self.source_root))
             out_name = adapter.output_name(path) if adapter else path.name
-            item = FileItem(
-                id=_new_id(), source=path, rel=rel, adapter=adapter,
-                target=scanner.target_path(self.source_root, self.target_root, path, out_name),
-            )
+            target = scanner.target_path(self.source_root, self.target_root, path, out_name)
+            n = 2
+            while adapter and target in used_targets:   # e.g. report.doc and report.docx
+                target = target.with_name(f"{Path(out_name).stem} ({n}){Path(out_name).suffix}")
+                n += 1
+            if adapter:
+                if target.name != out_name:
+                    self.log.warn(f"{rel}: output name already used in this run, will be written as {target.name}")
+                used_targets.add(target)
+            item = FileItem(id=_new_id(), source=path, rel=rel, adapter=adapter, target=target)
             if adapter is None:
                 item.status = "unsupported"
                 planned = PLANNED.get(path.suffix.lower())
@@ -221,7 +228,7 @@ class Run:
 
         for item in todo:
             try:
-                item.doc = item.adapter.extract(item.source)
+                item.doc = item.adapter.extract(item.source, self.config.hidden_data)
                 sample = "".join(item.doc.segments)[:5000]
                 item.language = detect_language(sample, languages)
                 counts: Counter = Counter()
@@ -235,10 +242,20 @@ class Run:
                 item.status = "analyzed"
                 detail = ", ".join(f"{t} {n}" for t, n in counts.most_common()) or "none"
                 self.log.info(f"Analyzed {item.rel} [{item.language}] — {sum(counts.values())} entities ({detail})")
+                for note in item.doc.notes:
+                    if note.startswith("WARNING"):
+                        self.log.warn(f"  {item.rel}: {note[len('WARNING '):]}")
+                    else:
+                        self.log.info(f"  {item.rel}: {note}")
             except Exception as exc:
                 item.status, item.error = "error", str(exc)
                 self.log.error(f"Could not read {item.rel}: {exc}")
             self.progress["done"] += 1
+
+        hints = list(dict.fromkeys(h for f in self.analyzed_files() for h in f.doc.hints))
+        if hints:
+            found = sum(self._add_hits(h, "PERSON", 0.9, "metadata", case_sensitive=False) for h in hints)
+            self.log.info(f"Author names from document metadata: {len(hints)} names, {found} occurrences in the text.")
 
     # ------------------------------------------------------------------ propagation & manual
     def _find_all(self, value: str, case_sensitive: bool, loose_particles: bool = False) -> List[tuple]:
@@ -440,7 +457,8 @@ class Run:
                 o = self.occurrences[oid]
                 seg = files[o.file_id].doc.segments[o.segment]
                 occs.append({
-                    "id": o.id, "file": files[o.file_id].rel, "score": round(o.score, 2),
+                    "id": o.id, "file": files[o.file_id].rel, "where": files[o.file_id].doc.label(o.segment),
+                    "score": round(o.score, 2),
                     "source": o.source, "included": o.included,
                     "before": " ".join(seg[max(0, o.start - context):o.start].split()),
                     "match": seg[o.start:o.end],

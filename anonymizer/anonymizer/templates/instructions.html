@@ -2,12 +2,21 @@
 {% block title %}Instructions{% endblock %}
 {% block content %}
 <h1>Installation instructions</h1>
-<p class="lead">You need Python, a few Python packages, and the English and Dutch language models. After installing, open <a href="/setup">Setup check</a> to confirm.</p>
+<p class="lead">You need Python, a few Python packages, and the English and Dutch language models. Old <code>.doc</code> files also need LibreOffice.
+  After installing, open <a href="/setup">Setup check</a> to confirm.</p>
+
+<section class="card">
+  <h2>Check first</h2>
+  <p>This works before anything is installed and shows exactly what is missing — run it in the project folder with the Python you plan to use:</p>
+  <pre class="code">python -m anonymizer --check</pre>
+  <p class="hint"><code>pip install -r requirements.txt</code> skips packages that are already installed in a fitting version. Check models with <code>python -m spacy info</code> before downloading them again.</p>
+</section>
 
 <div class="tabs" role="tablist">
   <button class="tab active" data-tab="mac">macOS</button>
   <button class="tab" data-tab="linux">Linux</button>
   <button class="tab" data-tab="win">Windows</button>
+  <button class="tab" data-tab="conda">Miniconda / existing Presidio</button>
 </div>
 
 <section class="card tabpanel" data-panel="mac">
@@ -25,10 +34,11 @@ python -m spacy download en_core_web_lg
 python -m spacy download nl_core_news_lg</pre>
   <h2><span class="step">4</span> Start the app</h2>
   <pre class="code">python -m anonymizer</pre>
+  <h2>Old .doc files: LibreOffice</h2>
+  <pre class="code">brew install --cask libreoffice</pre>
   <h2>Later versions (optional now)</h2>
-  <pre class="code">python -m pip install -r requirements-formats.txt   # Word, Excel, PowerPoint, PDF, HTML/XML
-brew install --cask libreoffice                     # old .doc files (v3)
-brew install tesseract tesseract-lang               # scanned PDFs (v5)</pre>
+  <pre class="code">python -m pip install -r requirements-formats.txt   # PDF (v3), Excel/PowerPoint (v4), HTML (v5)
+brew install tesseract tesseract-lang               # scanned PDFs (v6)</pre>
 </section>
 
 <section class="card tabpanel hidden" data-panel="linux">
@@ -45,9 +55,11 @@ python -m spacy download en_core_web_lg
 python -m spacy download nl_core_news_lg</pre>
   <h2><span class="step">4</span> Start the app</h2>
   <pre class="code">python -m anonymizer</pre>
+  <h2>Old .doc files: LibreOffice</h2>
+  <pre class="code">sudo apt install libreoffice</pre>
   <h2>Later versions (optional now)</h2>
   <pre class="code">python -m pip install -r requirements-formats.txt
-sudo apt install libreoffice tesseract-ocr tesseract-ocr-nld</pre>
+sudo apt install tesseract-ocr tesseract-ocr-nld</pre>
 </section>
 
 <section class="card tabpanel hidden" data-panel="win">
@@ -65,10 +77,34 @@ python -m spacy download en_core_web_lg
 python -m spacy download nl_core_news_lg</pre>
   <h2><span class="step">4</span> Start the app</h2>
   <pre class="code">python -m anonymizer</pre>
+  <h2>Old .doc files: LibreOffice</h2>
+  <pre class="code">winget install TheDocumentFoundation.LibreOffice</pre>
   <h2>Later versions (optional now)</h2>
   <pre class="code">python -m pip install -r requirements-formats.txt
-winget install TheDocumentFoundation.LibreOffice
 winget install UB-Mannheim.TesseractOCR</pre>
+</section>
+
+<section class="card tabpanel hidden" data-panel="conda">
+  <p>A new virtual environment only sees its own packages. If Presidio and spaCy are already installed in a conda environment, use that environment instead.</p>
+  <h2><span class="step">1</span> Find and activate the environment</h2>
+  <pre class="code">conda env list
+conda activate &lt;env-name&gt;
+python --version              # must be 3.10 – 3.13
+python -m anonymizer --check  # see what is already there</pre>
+  <h2><span class="step">2</span> Install only what is missing</h2>
+  <pre class="code">cd /path/to/anonymizer
+python -m pip install --dry-run -r requirements.txt   # preview, changes nothing
+python -m pip install -r requirements.txt
+python -m spacy info                                  # download models only if not listed</pre>
+  <h2><span class="step">3</span> Start the app</h2>
+  <pre class="code">python -m anonymizer</pre>
+  <h2>Good to know</h2>
+  <ul>
+    <li>Safer: work in a copy so other projects keep their package versions: <code>conda create --name anonymizer --clone &lt;env-name&gt;</code></li>
+    <li>Don't install into the <code>base</code> environment.</li>
+    <li>Use <code>python -m pip</code> (not plain <code>pip</code>) so packages go into the active environment.</li>
+    <li>Without conda: <code>python3.12 -m venv --system-site-packages .venv</code> lets a venv see your global packages.</li>
+  </ul>
 </section>
 
 <section class="card">
@@ -80,8 +116,10 @@ winget install UB-Mannheim.TesseractOCR</pre>
       <tr><td><code>spacy</code> + <code>en_core_web_lg</code>, <code>nl_core_news_lg</code></td><td>Language models that recognise names, places and organisations (~0.5 GB each)</td></tr>
       <tr><td><code>lingua-language-detector</code></td><td>Decides per document whether it is English or Dutch</td></tr>
       <tr><td><code>charset-normalizer</code></td><td>Reads text files in any encoding</td></tr>
+      <tr><td><code>lxml</code></td><td>Reads and writes Word files</td></tr>
+      <tr><td>LibreOffice</td><td>Converts old <code>.doc</code> files (not needed for <code>.docx</code>)</td></tr>
       <tr><td><code>fastapi</code>, <code>uvicorn</code>, <code>jinja2</code></td><td>The local web interface</td></tr>
-      <tr><td><code>requirements-formats.txt</code></td><td>Word, Excel, PowerPoint, PDF, HTML/XML readers (versions 2–4)</td></tr>
+      <tr><td><code>requirements-formats.txt</code></td><td>PDF, Excel, PowerPoint, HTML readers (versions 3–5)</td></tr>
     </tbody>
   </table>
 </section>
@@ -91,6 +129,7 @@ winget install UB-Mannheim.TesseractOCR</pre>
   <ul>
     <li><strong>“No spaCy language model is installed”</strong>: run the <code>spacy download</code> commands inside the <em>activated</em> virtual environment.</li>
     <li><strong>Install errors on Python 3.14</strong>: recreate the environment with Python 3.12.</li>
+    <li><strong>“LibreOffice is needed for .doc files”</strong>: install LibreOffice (see your OS tab) or save the file as <code>.docx</code> in Word.</li>
     <li><strong>Port 8765 already in use</strong>: <code>python -m anonymizer --port 8800</code>.</li>
     <li><strong>Behind a company proxy</strong>: set <code>HTTPS_PROXY</code> before running <code>pip</code> / <code>spacy download</code>.</li>
   </ul>

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+ xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+ xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+ xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"
+ xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"
+ xmlns:dc="http://purl.org/dc/elements/1.1/"
+ xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0"
+ xmlns:xlink="http://www.w3.org/1999/xlink"
+ office:version="1.3" office:mimetype="application/vnd.oasis.opendocument.text">
+ <office:meta>
+  <dc:title>Dossier Jan de Vries</dc:title>
+  <dc:subject>Intake Jan de Vries</dc:subject>
+  <meta:initial-creator>Sanne Bakker</meta:initial-creator>
+  <dc:creator>Sanne Bakker</dc:creator>
+ </office:meta>
+ <office:automatic-styles>
+  <style:style style:name="T1" style:family="text"><style:text-properties fo:font-weight="bold"/></style:style>
+ </office:automatic-styles>
+ <office:master-styles>
+  <style:master-page style:name="Standard">
+   <style:header><text:p>Vertrouwelijk dossier Jan de Vries</text:p></style:header>
+   <style:footer><text:p>Behandelaar: Sanne Bakker, tel 06-12345678</text:p></style:footer>
+  </style:master-page>
+ </office:master-styles>
+ <office:body>
+  <office:text>
+   <text:tracked-changes>
+    <text:changed-region text:id="ct1">
+     <text:deletion><office:change-info><dc:creator>Sanne Bakker</dc:creator><dc:date>2026-03-14T10:00:00</dc:date></office:change-info>
+      <text:p>Oud adres: Kerkstraat 5, 1234 AB Amsterdam. </text:p></text:deletion>
+    </text:changed-region>
+    <text:changed-region text:id="ct2">
+     <text:insertion><office:change-info><dc:creator>Sanne Bakker</dc:creator><dc:date>2026-03-14T10:05:00</dc:date></office:change-info></text:insertion>
+    </text:changed-region>
+   </text:tracked-changes>
+   <text:h text:outline-level="1">Intake Jan de Vries</text:h>
+   <text:p><text:change text:change-id="ct1"/>Nieuw adres: <text:change-start text:change-id="ct2"/>Oudegracht 12, 3511 AB Utrecht<text:change-end text:change-id="ct2"/>.</text:p>
+   <text:p>De cliënt <text:span text:style-name="T1">Jan</text:span> de Vries (BSN 123456782) is doorverwezen<text:note text:id="n1" text:note-class="footnote"><text:note-citation>1</text:note-citation><text:note-body><text:p>Verwijzing door dr. Pieter Jansen, huisarts.</text:p></text:note-body></text:note> door zijn huisarts.<office:annotation><dc:creator>Sanne Bakker</dc:creator><dc:date>2026-03-14T10:10:00</dc:date><text:p>Bel Fatima El Amrani terug.</text:p></office:annotation></text:p>
+   <text:p>E-mail: <text:a xlink:type="simple" xlink:href="mailto:jan.devries@example.nl">jan.devries@example.nl</text:a></text:p>
+   <table:table table:name="Contact">
+    <table:table-column table:number-columns-repeated="2"/>
+    <table:table-row><table:table-cell><text:p>Naam</text:p></table:table-cell><table:table-cell><text:p>Jan de Vries</text:p></table:table-cell></table:table-row>
+    <table:table-row><table:table-cell><text:p>IBAN</text:p></table:table-cell><table:table-cell><text:p>NL91ABNA0417164300</text:p></table:table-cell></table:table-row>
+   </table:table>
+   <text:p>Volgende afspraak met Jan op 2 april.</text:p>
+  </office:text>
+ </office:body>
+</office:document>

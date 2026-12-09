@@ -196,7 +196,7 @@ const Anon = (() => {
           const list = el("ul", { class: "occ" }, g.occurrences.map((o) => el("li", { class: excluded.has(o.id) ? "off" : "" },
             el("input", { type: "checkbox", checked: !excluded.has(o.id), title: "Include this occurrence",
               onchange: (e) => { e.target.checked ? excluded.delete(o.id) : excluded.add(o.id); render(); } }),
-            el("span", { class: "file" }, o.file),
+            el("span", { class: "file", title: o.file }, o.file, o.where && o.where !== "body" ? el("small", { class: "where" }, o.where) : null),
             el("span", { class: "ctx" }, "…", o.before, " ", el("mark", {}, o.match), " ", o.after, "…"),
             el("span", { class: `src src-${o.source}` }, o.source), el("span", { class: "muted small" }, o.score.toFixed(2)))));
           tbody.append(el("tr", { class: "detail" }, el("td", { colspan: 7 }, list)));

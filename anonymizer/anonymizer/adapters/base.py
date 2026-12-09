@@ -3,7 +3,7 @@
 Every file format implements the same three steps, so the review and replacement
 logic never needs to know about the format:
 
-    extract(path)            -> ExtractedDoc   (text split into segments)
+    extract(path, options)   -> ExtractedDoc   (text split into segments; hidden data cleaned)
     write(doc, target, reps)  -> notes          (apply replacements, save)
     output_name(path)        -> file name in the target folder
 
@@ -33,6 +33,12 @@ class Replacement:
 class ExtractedDoc:
     segments: List[str]
     state: Dict[str, Any] = field(default_factory=dict)  # adapter-private (encoding, handles, …)
+    labels: List[str] = field(default_factory=list)      # where each segment is ("header", "footnote", …)
+    notes: List[str] = field(default_factory=list)       # for the log; "WARNING …" lines are shown as warnings
+    hints: List[str] = field(default_factory=list)       # names from metadata (authors) to look for in the text
+
+    def label(self, idx: int) -> str:
+        return self.labels[idx] if idx < len(self.labels) else ""
 
 
 class Adapter(ABC):
@@ -43,7 +49,8 @@ class Adapter(ABC):
         return OUTPUT_PREFIX + path.name
 
     @abstractmethod
-    def extract(self, path: Path) -> ExtractedDoc: ...
+    def extract(self, path: Path, options: Dict[str, bool] | None = None) -> ExtractedDoc:
+        """Read the file. `options` are the run's hidden-data options (missing key = on)."""
 
     @abstractmethod
     def write(

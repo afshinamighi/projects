@@ -1,4 +1,5 @@
-"""Start the app:  python -m anonymizer  [--port 8765] [--no-browser]"""
+"""Start the app:  python -m anonymizer  [--port 8765] [--no-browser]
+Check the setup:  python -m anonymizer --check"""
 
 import argparse
 import threading
@@ -11,7 +12,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="anonymizer", description="Local document anonymizer (Presidio)")
     parser.add_argument("--port", type=int, default=PORT, help=f"port to listen on (default {PORT})")
     parser.add_argument("--no-browser", action="store_true", help="do not open the browser automatically")
+    parser.add_argument("--check", action="store_true",
+                        help="only check installed packages and models (works before installing anything)")
     args = parser.parse_args()
+
+    if args.check:
+        from .deps import print_report
+
+        raise SystemExit(print_report())
 
     try:
         import uvicorn

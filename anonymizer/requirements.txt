@@ -1,4 +1,5 @@
-# Core (version 1). Python 3.10 – 3.13 (3.12 recommended).
+# Required. Python 3.10 – 3.13 (3.12 recommended).
+# pip skips packages that are already installed in a fitting version.
 presidio-analyzer>=2.2.362
 spacy>=3.8,<4
 fastapi>=0.115
@@ -6,7 +7,9 @@ uvicorn>=0.30
 jinja2>=3.1
 charset-normalizer>=3.3
 lingua-language-detector>=2.0
+lxml>=5.0              # Word .docx / .doc
 
-# Language models are installed separately:
+# Language models are installed separately (check first: python -m spacy info):
 #   python -m spacy download en_core_web_lg
 #   python -m spacy download nl_core_news_lg
+# Old .doc files also need LibreOffice (see README).

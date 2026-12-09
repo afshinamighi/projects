@@ -28,51 +28,68 @@ Build order is incremental: each version is usable on its own and adds formats/f
 | 1.15 | Live log | Steps streamed to the browser; **no original values in the log** | ✅ |
 | 1.16 | Run report | Per run: `.log` + `.csv` (per file: status, counts per entity type) in `<target>/_anonymizer_reports/` | ✅ |
 
-## Version 2 — Structured text, reusable decisions 📋
+## Version 2 — Word ✅
 
 | ID | Feature | Acceptance criteria | Status |
 |---|---|---|---|
-| 2.1 | CSV / TSV | Cell by cell; delimiter + quoting preserved; optional column selection (e.g. skip ID columns) | 📋 |
-| 2.2 | HTML / HTM | Only visible text changed, never tags; optional attributes (`alt`, `title`); HTML comments cleaned | 📋 |
-| 2.3 | XML | Text nodes (+ optional attributes); structure and namespaces preserved | 📋 |
-| 2.4 | JSON | Values only, keys kept | 📋 |
-| 2.5 | Allow / deny lists | “Never anonymize” and “always anonymize” lists, saved and applied automatically in later runs; editable page | 📋 |
-| 2.6 | Save & resume | Review progress saved to disk; resume after closing the app | 📋 |
-| 2.7 | Mapping file (optional) | Off by default; when on, writes original → replacement table with a clear sensitivity warning | 📋 |
-| 2.8 | Mixed-language documents | Language detected per paragraph instead of per document | 📋 |
-| 2.9 | Large folders | Pagination / virtual scrolling in review; segments streamed from disk instead of kept in memory | 📋 |
+| 2.1 | DOCX | Body, tables, text boxes, headers/footers, footnotes/endnotes; a name split over differently formatted runs is found and replaced; formatting and all other parts kept byte for byte | ✅ |
+| 2.2 | DOC | Converted with LibreOffice (headless, private profile) → written as `anonym_<name>.docx` | ✅ |
+| 2.3 | Comments | Removed completely: anchors, comment parts, reply data and the people list | ✅ |
+| 2.4 | Tracked changes | Accepted: deleted text is removed from the file (not just hidden), insertions kept, tracking switched off | ✅ |
+| 2.5 | Document properties | Author / last modified by / company / manager emptied; title, subject, description, keywords, category checked like text; custom properties, thumbnail, template path and document variables removed; comment/revision authors replaced | ✅ |
+| 2.6 | Other hidden places | Image alt text and hyperlink targets (`mailto:…`) checked; field codes cleaned; hidden text removed; bound content controls unbound | ✅ |
+| 2.7 | Images & embedded objects | Kept; listed in the log as “not checked” (text in images needs OCR, v6) | ✅ |
+| 2.8 | Author names as hints | Names from authorship metadata are searched in the text (e.g. the author's name in a footer) and offered for review | ✅ |
+| 2.9 | “Where” in review | Each occurrence shows its location: body, table, header, footnote, properties, link target… | ✅ |
+| 2.10 | Name clashes | `report.doc` + `report.docx` in one folder → second output becomes `anonym_report (2).docx` | ✅ |
+| 2.11 | `--check` command | `python -m anonymizer --check` prints the setup check in the terminal; works before anything is installed | ✅ |
+| 2.12 | Existing environments | README + Instructions: reuse Miniconda / existing Presidio installs | ✅ |
 
-## Version 3 — Office formats 📋
-
-| ID | Feature | Acceptance criteria | Status |
-|---|---|---|---|
-| 3.1 | DOCX | Body, tables, headers/footers, footnotes/endnotes, text boxes; entities split over formatting runs handled; formatting kept | 📋 |
-| 3.2 | DOC | Converted with LibreOffice (headless) → written as `anonym_<name>.docx` | 📋 |
-| 3.3 | XLSX | Cell values (not formulas), sheet names, comments/notes, hidden sheets | 📋 |
-| 3.4 | PPTX | Slides, tables, grouped shapes, speaker notes, comments | 📋 |
-| 3.5 | Hidden-data cleaning | Applies the run's options: document properties/metadata, comments, tracked changes, headers/footers, footnotes, speaker notes, hidden content | 📋 |
-
-## Version 4 — PDF 📋
+## Version 3 — PDF 📋
 
 | ID | Feature | Acceptance criteria | Status |
 |---|---|---|---|
-| 4.1 | PDF text layer | True redaction with PyMuPDF (underlying text removed), replacement label drawn in the box; long labels shrink to fit | 📋 |
-| 4.2 | PDF hidden data | Metadata (incl. XMP), annotations, form fields, bookmarks, attachments | 📋 |
-| 4.3 | Scanned page warning | Pages without a text layer are reported as “not anonymized — needs OCR” | 📋 |
+| 3.1 | PDF text layer | True redaction with PyMuPDF (underlying text removed); **black box with white label** (e.g. `<PERSON_1>`), label shrinks to fit | 📋 |
+| 3.2 | PDF hidden data | Metadata (incl. XMP), annotations/comments, form fields, bookmarks, attachments | 📋 |
+| 3.3 | Scanned page warning | Pages without a text layer are reported as “not anonymized — needs OCR” | 📋 |
 
-## Version 5 — Accuracy & deployment 📋
+## Version 4 — Excel & PowerPoint 📋
 
 | ID | Feature | Acceptance criteria | Status |
 |---|---|---|---|
-| 5.1 | OCR | Scanned PDFs / images via Tesseract + presidio-image-redactor (output: redacted image) | 📋 |
-| 5.2 | Dutch tuning + evaluation | Small labelled NL/EN test set; precision/recall per entity type; tuned scores and context words | 📋 |
-| 5.3 | Docker | Dockerfile + compose bundling Python, models, LibreOffice and Tesseract; folders mounted as volumes | 📋 |
-| 5.4 | Transformer models | Optional `*_trf` / transformer NER for higher accuracy (slower, needs PyTorch) | 📋 |
+| 4.1 | XLSX | Cell values (not formulas), shared strings, sheet names, comments/notes, hidden sheets, properties | 📋 |
+| 4.2 | PPTX | Slides, tables, grouped shapes, speaker notes, comments, properties | 📋 |
+
+## Version 5 — Structured text & reusable decisions 📋
+
+| ID | Feature | Acceptance criteria | Status |
+|---|---|---|---|
+| 5.1 | CSV / TSV | Cell by cell; delimiter + quoting preserved; **column rules** (e.g. column “Name” = PERSON, replace every cell) | 📋 |
+| 5.2 | JSON | String values only; keys, numbers and layout kept | 📋 |
+| 5.3 | HTML / HTM | Visible text, `alt`/`title`/`meta` attributes and comments; tags and layout kept | 📋 |
+| 5.4 | XML | Text and attribute values; structure and namespaces kept | 📋 |
+| 5.5 | Allow / deny lists | “Never replace” / “always replace” lists reused in later runs; edit, import, export | 📋 |
+| 5.6 | Save & resume | Review saved automatically; continue after closing the app | 📋 |
+| 5.7 | Mapping file (optional) | Off by default; original → replacement table with a clear warning | 📋 |
+| 5.8 | Mixed-language documents | Language detected per paragraph | 📋 |
+| 5.9 | Large folders | Paging in review; lower memory use | 📋 |
+
+Lists and saved reviews contain real personal data: stored in the app's data folder
+(`~/Library/Application Support/anonymizer/`), saved reviews deleted when a run finishes.
+
+## Version 6 — Accuracy & deployment 📋
+
+| ID | Feature | Acceptance criteria | Status |
+|---|---|---|---|
+| 6.1 | OCR | Scanned PDFs / images in documents via Tesseract + presidio-image-redactor | 📋 |
+| 6.2 | Dutch tuning + evaluation | Small labelled NL/EN test set; precision/recall per entity type; tuned scores and context words | 📋 |
+| 6.3 | Docker | Dockerfile + compose bundling Python, models, LibreOffice and Tesseract; folders mounted as volumes | 📋 |
+| 6.4 | Transformer models | Optional `*_trf` / transformer NER for higher accuracy (slower, needs PyTorch) | 📋 |
 
 ## Assumptions & out of scope
 
 - File and folder names contain no personal data: they are kept as-is (only prefixed with `anonym_`) and may appear in the log and report.
-- Not planned: RTF, e-mail files (`.eml`/`.msg`).
+- Not planned: RTF, e-mail files (`.eml`/`.msg`), macro-enabled Word files (`.docm`).
 
 ## Ideas / later
 

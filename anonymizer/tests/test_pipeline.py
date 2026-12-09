@@ -58,9 +58,10 @@ def test_full_flow(tmp_path: Path, client):
     r = client.post(f"/api/runs/{run_id}/decisions", headers=H, json={"groups": []})
     assert r.status_code == 400
 
-    # Manual entity
-    r = client.post(f"/api/runs/{run_id}/manual", headers=H, json={"value": "Enschede", "entity_type": "LOCATION"})
-    assert r.status_code == 200
+    # Manual entities (the small test models miss these)
+    for value, etype in [("Enschede", "LOCATION"), ("Oudegracht", "LOCATION")]:
+        r = client.post(f"/api/runs/{run_id}/manual", headers=H, json={"value": value, "entity_type": etype})
+        assert r.status_code == 200
     groups = client.get(f"/api/runs/{run_id}/groups").json()["groups"]
 
     decisions = [{"id": g["id"], "status": "approve", "mode": "default"} for g in groups]
@@ -77,6 +78,20 @@ def test_full_flow(tmp_path: Path, client):
     assert "<PERSON_1>" in nl_out or "<PERSON_1>" in en_out
     # Same value gets the same number everywhere
     assert en_out.count("<PERSON_1>") >= 2
+
+    # Word: nothing of the originals left in any part of the package
+    import zipfile
+    secrets = ["Jan de Vries", "123456782", "NL91ABNA0417164300", "jan.devries", "3511 AB",
+               "Sanne Bakker", "Fatima", "Kerkstraat", "Oudegracht"]
+    word_outputs = [tgt / "nl" / "anonym_dossier_intake.docx"]
+    from anonymizer.adapters.doc import find_soffice
+    if find_soffice():
+        word_outputs.append(tgt / "nl" / "anonym_oud_dossier.docx")
+    for path in word_outputs:
+        with zipfile.ZipFile(path) as z:
+            xml = "".join(z.read(n).decode("utf-8", "ignore") for n in z.namelist())
+        for secret in secrets:
+            assert secret not in xml, f"{secret} left in {path.name}"
 
     # Unsupported file is not copied, report + log exist, log has no original values
     assert not (tgt / "en" / "anonym_not_yet_supported.csv").exists()

@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Dict, List
 
 PIP = "python -m pip install"
+CURRENT_VERSION = 2   # components needed up to this app version are required
 
 # (distribution name, purpose, needed from version)
 CORE_PACKAGES = [
@@ -23,25 +24,24 @@ CORE_PACKAGES = [
     ("jinja2", "Web page templates", 1),
     ("charset-normalizer", "Detects text file encodings", 1),
     ("lingua-language-detector", "Detects whether a document is English or Dutch", 1),
+    ("lxml", "Reads and writes Word files (.docx/.doc)", 2),
 ]
 FORMAT_PACKAGES = [
-    ("beautifulsoup4", "HTML / XML", 2),
-    ("lxml", "HTML / XML (fast parser)", 2),
-    ("python-docx", "Word (.docx)", 3),
-    ("openpyxl", "Excel (.xlsx)", 3),
-    ("python-pptx", "PowerPoint (.pptx)", 3),
-    ("pymupdf", "PDF", 4),
+    ("pymupdf", "PDF", 3),
+    ("openpyxl", "Excel (.xlsx)", 4),
+    ("python-pptx", "PowerPoint (.pptx)", 4),
+    ("beautifulsoup4", "HTML / XML", 5),
 ]
 MODELS = [
     ("en", "English", ["en_core_web_lg", "en_core_web_md", "en_core_web_sm"]),
     ("nl", "Dutch", ["nl_core_news_lg", "nl_core_news_md", "nl_core_news_sm"]),
 ]
 SYSTEM_TOOLS = [
-    ("soffice", "LibreOffice — converts old .doc files", 3,
+    ("soffice", "LibreOffice — only needed for old .doc files", 2,
      {"Darwin": "brew install --cask libreoffice", "Linux": "sudo apt install libreoffice",
       "Windows": "winget install TheDocumentFoundation.LibreOffice"},
      ["/Applications/LibreOffice.app/Contents/MacOS/soffice"]),
-    ("tesseract", "Tesseract OCR — scanned PDFs", 5,
+    ("tesseract", "Tesseract OCR — scanned PDFs", 6,
      {"Darwin": "brew install tesseract tesseract-lang", "Linux": "sudo apt install tesseract-ocr tesseract-ocr-nld",
       "Windows": "winget install UB-Mannheim.TesseractOCR"},
      []),
@@ -72,7 +72,7 @@ def check_packages(packages) -> List[Dict]:
         version = _version(dist)
         out.append({
             "name": dist, "purpose": purpose, "version": version or "",
-            "status": "ok" if version else ("missing" if needed_from == 1 else "later"),
+            "status": "ok" if version else ("missing" if needed_from <= CURRENT_VERSION else "later"),
             "needed_from": needed_from, "command": "" if version else f"{PIP} {dist}",
         })
     return out
@@ -103,7 +103,7 @@ def check_system_tools() -> List[Dict]:
         path = shutil.which(exe) or next((p for p in extra_paths if Path(p).exists()), None)
         out.append({
             "name": exe, "purpose": purpose, "version": path or "", "needed_from": needed_from,
-            "status": "ok" if path else "later",
+            "status": "ok" if path else ("optional" if needed_from <= CURRENT_VERSION else "later"),
             "command": "" if path else commands.get(system, commands["Linux"]),
         })
     return out
@@ -123,3 +123,31 @@ def check_all() -> Dict:
         "missing_commands": [i["command"] for i in missing if i["command"]],
         "platform": f"{platform.system()} {platform.machine()}",
     }
+
+
+SYMBOL = {"ok": "✓", "warn": "⚠", "missing": "✕", "later": "○", "optional": "○"}
+LABEL = {"ok": "installed", "warn": "works", "missing": "MISSING", "later": "needed later", "optional": "optional"}
+
+
+def print_report() -> int:
+    """Terminal version of the Setup check. Returns exit code 0 when ready."""
+    result = check_all()
+    sections = [("Core (required)", result["core"]), ("Language models", result["models"]),
+                ("Formats (next versions)", result["formats"]), ("System tools", result["tools"])]
+    print(f"Anonymizer setup check · {result['platform']} · Python {sys.executable}\n")
+    for title, items in sections:
+        print(title)
+        for i in items:
+            later = f" (from v{i['needed_from']})" if i.get("needed_from", 1) > CURRENT_VERSION else ""
+            version = f" {i['version']}" if i["version"] else ""
+            print(f"  {SYMBOL[i['status']]} {i['name']:<26} {LABEL[i['status']]:<12}{version}{later}")
+            if i["command"] and i["status"] in ("missing", "warn", "optional"):
+                print(f"      → {i['command']}")
+        print()
+    if result["ready"]:
+        print("Ready: everything needed is installed.")
+    else:
+        print("Not ready. Install the missing items:")
+        for cmd in result["missing_commands"]:
+            print(f"  {cmd}")
+    return 0 if result["ready"] else 1

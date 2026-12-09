@@ -9,8 +9,8 @@ detected value**, and writes anonymized copies to a target folder with the same 
 - 📁 Target folder mirrors the source folder; files are named `anonym_<original name>`
 - 📝 Live log + per-run report (the log never contains the original values)
 
-> **Status:** version 1 — plain text formats (`.txt`, `.md`). CSV/HTML/XML/JSON, Word, Excel, PowerPoint and PDF
-> follow in the next versions — see [BACKLOG.md](BACKLOG.md).
+> **Status:** version 2 — `.txt`, `.md`, Word `.docx` and `.doc`. PDF (v3), Excel/PowerPoint (v4) and
+> CSV/JSON/HTML/XML (v5) follow — see [BACKLOG.md](BACKLOG.md).
 
 ---
 
@@ -33,6 +33,24 @@ detected value**, and writes anonymized copies to a target folder with the same 
    - bulk approve/reject what the filter shows (e.g. all `EMAIL_ADDRESS`)
    - add values the model missed (“+ Add missed value”)
 4. **Write**: copies are written to the target folder; originals are never changed.
+
+### Word documents (.docx, .doc)
+
+| Where | What happens (all options on, the default) |
+|---|---|
+| Body text, tables, text boxes | Checked. A name split over differently formatted parts (e.g. **Jan** de Vries) is found and replaced; the replacement keeps the formatting of the first part |
+| Headers, footers, footnotes, endnotes | Checked like the body |
+| Comments | Removed completely |
+| Tracked changes | Accepted: deleted text is really removed from the file, not just hidden |
+| Document properties | Author, last modified by, company, manager emptied; title, subject, keywords… checked like text; custom properties, thumbnail and template path removed |
+| Image alt text, link targets (`mailto:…`), field codes | Checked / cleaned |
+| Hidden text | Removed |
+| Images, embedded objects | Kept, and listed in the log as **not checked** (text inside images needs OCR — v6) |
+
+- Author names from the metadata are also searched in the text (they often appear in footers or signatures) and offered for review.
+- Unticking an option on the *New run* page leaves that content **untouched and unchecked**.
+- `.doc` files are converted with LibreOffice first and saved as `anonym_<name>.docx`.
+- Everything else in the file (styles, images, layout) is copied unchanged.
 
 ### Replacement styles
 
@@ -76,7 +94,16 @@ If an output file already exists you choose per run: overwrite, skip, or add a n
 ## Installation
 
 You need **Python 3.10 – 3.13** (3.12 recommended; Presidio does not support 3.14 yet), the Python packages, and the
-spaCy language models. The app also has an **Instructions** page and a **Setup check** page that shows what is missing.
+spaCy language models. For old `.doc` files you also need LibreOffice.
+
+**Check first — works before installing anything:**
+```bash
+python -m anonymizer --check     # run inside the project folder, with the Python you want to use
+```
+It lists what is installed, what is missing and the command to install it. The app has the same check as
+a **Setup check** page, plus an **Instructions** page.
+
+`pip install -r requirements.txt` only installs what is missing or too old; packages that already fit are skipped.
 
 ### macOS
 
@@ -117,13 +144,42 @@ python -m spacy download nl_core_news_lg
 ```
 
 The `_lg` models are about 0.5 GB each. The smaller `_sm` models also work (faster, but they miss more names).
+`spacy download` can download a model again even if it is installed — check first with `python -m spacy info`.
+
+### Already have Presidio? (Miniconda / an existing environment)
+
+A new `.venv` only sees its own packages. To reuse an environment that already has Presidio and spaCy,
+use that environment instead of creating a `.venv`:
+
+```bash
+conda env list                                   # find the environment
+conda activate <env-name>
+python --version                                 # must be 3.10 – 3.13
+python -m anonymizer --check                     # what is already there / missing
+
+python -m pip install --dry-run -r requirements.txt   # preview: changes nothing
+python -m pip install -r requirements.txt             # installs only what is missing
+python -m spacy info                                  # download models only if not listed
+```
+
+- Safer: clone it first so other projects keep their versions — `conda create --name anonymizer --clone <env-name>`.
+- Don't install into `base`.
+- Use `python -m pip`, not plain `pip`, so packages go into the active environment.
+- Alternative without conda: `python3.12 -m venv --system-site-packages .venv` lets a venv see your global packages.
+
+### LibreOffice (only for `.doc`)
+
+```bash
+brew install --cask libreoffice          # macOS
+sudo apt install libreoffice             # Linux
+winget install TheDocumentFoundation.LibreOffice   # Windows
+```
 
 ### Optional — for the next versions
 
 ```bash
-python -m pip install -r requirements-formats.txt   # HTML/XML, Word, Excel, PowerPoint, PDF
-brew install --cask libreoffice                     # old .doc files (v3)
-brew install tesseract tesseract-lang               # scanned PDFs (v5)
+python -m pip install -r requirements-formats.txt   # PDF (v3), Excel/PowerPoint (v4), HTML (v5)
+brew install tesseract tesseract-lang               # scanned PDFs (v6)
 ```
 
 ---
@@ -159,7 +215,10 @@ anonymizer/
 │   ├── scanner.py           folder walk, mirrored target paths, existing-file policy
 │   ├── adapters/            one adapter per file format
 │   │   ├── base.py          adapter interface: extract → segments, write ← replacements
-│   │   └── text.py          .txt / .md (keeps encoding, BOM, line endings)
+│   │   ├── text.py          .txt / .md (keeps encoding, BOM, line endings)
+│   │   ├── ooxml.py         Office zip packages: parts, relationships, safe saving
+│   │   ├── docx.py          Word .docx + hidden-data cleaning
+│   │   └── doc.py           Word .doc via LibreOffice
 │   ├── engine/
 │   │   ├── analyzer.py      Presidio engine (EN/NL), overlap resolution
 │   │   ├── recognizers_nl.py  BSN, postcode, KvK, license plate
@@ -168,8 +227,8 @@ anonymizer/
 │   │   └── logbus.py        run log (live + file)
 │   ├── templates/           HTML pages
 │   └── static/              CSS + JavaScript (no external downloads)
-├── tests/                   pytest (unit + end-to-end)
-├── examples/sample_docs/    fictional EN/NL test documents
+├── tests/                   pytest (unit, Word, end-to-end)
+├── examples/sample_docs/    fictional EN/NL test documents (txt, md, docx, doc)
 ├── BACKLOG.md               product backlog per version
 ├── requirements*.txt
 └── pyproject.toml
@@ -186,7 +245,8 @@ python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-The end-to-end test needs an English and a Dutch spaCy model (any size).
+The end-to-end test needs an English and a Dutch spaCy model (any size); the `.doc` test needs LibreOffice.
+`tests/fixtures/dossier.fodt` is the LibreOffice source of the Word samples (comments, tracked changes, footnote…).
 
 ---
 
@@ -198,6 +258,8 @@ The end-to-end test needs an English and a Dutch spaCy model (any size).
   POST requests need an app-specific header and the server only accepts `localhost` host names, so other websites
   open in your browser cannot use it.
 - **Assumption: file and folder names contain no personal data.** They are kept as-is (only prefixed with `anonym_`) and appear in the log and report.
-- Runs are kept in memory: closing the app ends unfinished reviews (save & resume is planned for v2).
+- Text inside images is not read yet (OCR is planned for v6); such files are flagged in the log.
+- Runs are kept in memory: closing the app ends unfinished reviews (save & resume is planned for v5).
 - Replacement is done by the app per format rather than by `presidio-anonymizer`, because Word/PDF/Excel
   need position-exact edits inside the file structure. Detection is fully Presidio.
+- Not supported: macro-enabled `.docm`, RTF, e-mail files.

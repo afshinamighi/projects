@@ -47,7 +47,7 @@ class TextAdapter(Adapter):
     name = "text"
     extensions = (".txt", ".text", ".md", ".markdown")
 
-    def extract(self, path: Path) -> ExtractedDoc:
+    def extract(self, path: Path, options: Dict[str, bool] | None = None) -> ExtractedDoc:
         text, encoding = read_text(path)
         return ExtractedDoc(segments=chunk_lines(text), state={"encoding": encoding})
 

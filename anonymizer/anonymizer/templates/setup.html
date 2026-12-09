@@ -4,6 +4,7 @@
   {%- if s == 'ok' %}<span class="st ok">✓ installed</span>
   {%- elif s == 'warn' %}<span class="st warn">⚠ works</span>
   {%- elif s == 'later' %}<span class="st later">○ needed later</span>
+  {%- elif s == 'optional' %}<span class="st later">○ optional</span>
   {%- else %}<span class="st bad">✕ missing</span>{% endif -%}
 {%- endmacro %}
 {% macro table(items, show_version=True) %}
@@ -29,7 +30,7 @@
 </div>
 
 {% if check.ready %}
-<div class="alert ok">✓ Ready to anonymize. Everything needed for version 1 is installed.</div>
+<div class="alert ok">✓ Ready to anonymize. Everything required is installed.</div>
 {% else %}
 <div class="alert error">Some required components are missing. Run the commands below in the terminal where the virtual environment is active, then restart the app.
   {% if check.missing_commands %}
@@ -47,7 +48,7 @@
 {{ table(check.models) }}
 <h2>Document formats (next versions)</h2>
 {{ table(check.formats) }}
-<h2>System tools (next versions)</h2>
+<h2>System tools</h2>
 {{ table(check.tools) }}
 <p>Step-by-step guide: <a href="/instructions">Instructions</a>.</p>
 {% endblock %}
