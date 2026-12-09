@@ -9,7 +9,7 @@ detected value**, and writes anonymized copies to a target folder with the same 
 - 📁 Target folder mirrors the source folder; files are named `anonym_<original name>`
 - 📝 Live log + per-run report (the log never contains the original values)
 
-> **Status:** version 2 — `.txt`, `.md`, Word `.docx` and `.doc`. PDF (v3), Excel/PowerPoint (v4) and
+> **Status:** version 3 — `.txt`, `.md`, Word `.docx`/`.doc` and **PDF**. Excel/PowerPoint (v4) and
 > CSV/JSON/HTML/XML (v5) follow — see [BACKLOG.md](BACKLOG.md).
 
 ---
@@ -51,6 +51,29 @@ detected value**, and writes anonymized copies to a target folder with the same 
 - Unticking an option on the *New run* page leaves that content **untouched and unchecked**.
 - `.doc` files are converted with LibreOffice first and saved as `anonym_<name>.docx`.
 - Everything else in the file (styles, images, layout) is copied unchanged.
+
+### PDF
+
+Values are **really removed** from the file, not just covered: the characters under each approved value are
+deleted, then a black box with a white label (e.g. `<PERSON_1>`) is drawn in their place.
+
+| Where | What happens (all options on, the default) |
+|---|---|
+| Page text | Checked; also text in columns, a name wrapped over two lines, rotated pages and **invisible text** (e.g. the hidden text layer of a scan — removed without drawing a box) |
+| Labels | Shrink to fit the box; a box too small for a readable label stays plain black |
+| Comments, sticky notes, highlights, stamps | Removed |
+| Form fields | Values checked; the form stays fillable |
+| Bookmarks, link targets (`mailto:…`) | Checked |
+| Properties | Author/creator/producer emptied, XMP metadata removed, title/subject/keywords checked |
+| Attachments, JavaScript | Removed |
+| Scanned pages (image only) | **Not anonymized** — flagged in the log (needs OCR, v6) |
+| Images on text pages | Kept, flagged in the log |
+| Password-protected files | Skipped, noted in the log |
+
+- The file is rebuilt on save, so no older versions of the content stay hidden inside it.
+- **Self-check:** each output is read back and searched for every replaced value; the result is in the log.
+- Lines, frames and layout around the boxes are kept; surrounding text does not move.
+- A redacted PDF/A file is no longer PDF/A, and digital signatures become invalid (both noted in the log).
 
 ### Replacement styles
 
@@ -94,7 +117,8 @@ If an output file already exists you choose per run: overwrite, skip, or add a n
 ## Installation
 
 You need **Python 3.10 – 3.13** (3.12 recommended; Presidio does not support 3.14 yet), the Python packages, and the
-spaCy language models. For old `.doc` files you also need LibreOffice.
+spaCy language models. For old `.doc` files you also need LibreOffice. PDF support (PyMuPDF) is
+installed with `requirements.txt`.
 
 **Check first — works before installing anything:**
 ```bash
@@ -178,7 +202,7 @@ winget install TheDocumentFoundation.LibreOffice   # Windows
 ### Optional — for the next versions
 
 ```bash
-python -m pip install -r requirements-formats.txt   # PDF (v3), Excel/PowerPoint (v4), HTML (v5)
+python -m pip install -r requirements-formats.txt   # Excel/PowerPoint (v4), HTML (v5)
 brew install tesseract tesseract-lang               # scanned PDFs (v6)
 ```
 
@@ -218,7 +242,8 @@ anonymizer/
 │   │   ├── text.py          .txt / .md (keeps encoding, BOM, line endings)
 │   │   ├── ooxml.py         Office zip packages: parts, relationships, safe saving
 │   │   ├── docx.py          Word .docx + hidden-data cleaning
-│   │   └── doc.py           Word .doc via LibreOffice
+│   │   ├── doc.py           Word .doc via LibreOffice
+│   │   └── pdf.py           PDF redaction, hidden data, self-check (PyMuPDF)
 │   ├── engine/
 │   │   ├── analyzer.py      Presidio engine (EN/NL), overlap resolution
 │   │   ├── recognizers_nl.py  BSN, postcode, KvK, license plate
@@ -227,8 +252,8 @@ anonymizer/
 │   │   └── logbus.py        run log (live + file)
 │   ├── templates/           HTML pages
 │   └── static/              CSS + JavaScript (no external downloads)
-├── tests/                   pytest (unit, Word, end-to-end)
-├── examples/sample_docs/    fictional EN/NL test documents (txt, md, docx, doc)
+├── tests/                   pytest (unit, Word, PDF, end-to-end)
+├── examples/sample_docs/    fictional EN/NL test documents (txt, md, docx, doc, pdf)
 ├── BACKLOG.md               product backlog per version
 ├── requirements*.txt
 └── pyproject.toml
@@ -246,7 +271,8 @@ python -m pytest
 ```
 
 The end-to-end test needs an English and a Dutch spaCy model (any size); the `.doc` test needs LibreOffice.
-`tests/fixtures/dossier.fodt` is the LibreOffice source of the Word samples (comments, tracked changes, footnote…).
+`tests/fixtures/dossier.fodt` is the LibreOffice source of the Word samples (comments, tracked changes, footnote…);
+`tests/fixtures/make_pdf.py` builds the PDF samples (form, rotated and scanned page, invisible text, attachment…).
 
 ---
 
@@ -258,7 +284,10 @@ The end-to-end test needs an English and a Dutch spaCy model (any size); the `.d
   POST requests need an app-specific header and the server only accepts `localhost` host names, so other websites
   open in your browser cannot use it.
 - **Assumption: file and folder names contain no personal data.** They are kept as-is (only prefixed with `anonym_`) and appear in the log and report.
-- Text inside images is not read yet (OCR is planned for v6); such files are flagged in the log.
+- Text inside images and scanned PDF pages is not read yet (OCR is planned for v6); such files are flagged in the log.
+- PDF: words broken by hyphenation over two lines (“Jan-” / “sen”) and fonts without a character map
+  (text extracts as gibberish — flagged) can be missed. Spot-check redacted PDFs.
+- PDF support uses PyMuPDF (AGPL licence): fine for internal use; distributing the app needs AGPL compliance or a commercial licence.
 - Runs are kept in memory: closing the app ends unfinished reviews (save & resume is planned for v5).
 - Replacement is done by the app per format rather than by `presidio-anonymizer`, because Word/PDF/Excel
   need position-exact edits inside the file structure. Detection is fully Presidio.

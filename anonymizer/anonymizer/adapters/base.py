@@ -22,6 +22,11 @@ from typing import Any, Dict, List
 from ..config import OUTPUT_PREFIX
 
 
+class SkipFile(Exception):
+    """Raised by extract() when a file cannot be processed but is not an error
+    (e.g. a password-protected PDF). The message is shown in the log."""
+
+
 @dataclass
 class Replacement:
     start: int

@@ -2,7 +2,7 @@
 {% block title %}Instructions{% endblock %}
 {% block content %}
 <h1>Installation instructions</h1>
-<p class="lead">You need Python, a few Python packages, and the English and Dutch language models. Old <code>.doc</code> files also need LibreOffice.
+<p class="lead">You need Python, a few Python packages (including PDF support), and the English and Dutch language models. Old <code>.doc</code> files also need LibreOffice.
   After installing, open <a href="/setup">Setup check</a> to confirm.</p>
 
 <section class="card">
@@ -37,7 +37,7 @@ python -m spacy download nl_core_news_lg</pre>
   <h2>Old .doc files: LibreOffice</h2>
   <pre class="code">brew install --cask libreoffice</pre>
   <h2>Later versions (optional now)</h2>
-  <pre class="code">python -m pip install -r requirements-formats.txt   # PDF (v3), Excel/PowerPoint (v4), HTML (v5)
+  <pre class="code">python -m pip install -r requirements-formats.txt   # Excel/PowerPoint (v4), HTML (v5)
 brew install tesseract tesseract-lang               # scanned PDFs (v6)</pre>
 </section>
 
@@ -117,9 +117,10 @@ python -m spacy info                                  # download models only if 
       <tr><td><code>lingua-language-detector</code></td><td>Decides per document whether it is English or Dutch</td></tr>
       <tr><td><code>charset-normalizer</code></td><td>Reads text files in any encoding</td></tr>
       <tr><td><code>lxml</code></td><td>Reads and writes Word files</td></tr>
+      <tr><td><code>pymupdf</code></td><td>Reads and redacts PDF files</td></tr>
       <tr><td>LibreOffice</td><td>Converts old <code>.doc</code> files (not needed for <code>.docx</code>)</td></tr>
       <tr><td><code>fastapi</code>, <code>uvicorn</code>, <code>jinja2</code></td><td>The local web interface</td></tr>
-      <tr><td><code>requirements-formats.txt</code></td><td>PDF, Excel, PowerPoint, HTML readers (versions 3–5)</td></tr>
+      <tr><td><code>requirements-formats.txt</code></td><td>Excel, PowerPoint, HTML readers (versions 4–5)</td></tr>
     </tbody>
   </table>
 </section>

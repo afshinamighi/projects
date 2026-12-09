@@ -1,7 +1,7 @@
 """Central settings for the Anonymizer app."""
 
 APP_NAME = "Anonymizer"
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 
 # The server only listens on the local machine: documents never leave it.
 HOST = "127.0.0.1"

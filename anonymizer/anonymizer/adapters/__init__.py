@@ -19,9 +19,17 @@ try:
 except ImportError:  # pragma: no cover
     pass
 
+# PDF needs PyMuPDF.
+try:
+    from .pdf import PdfAdapter
+
+    ADAPTERS.append(PdfAdapter())
+except ImportError:  # pragma: no cover
+    pass
+
 # Formats on the roadmap: shown in the log when such a file is skipped.
 PLANNED = {
-    ".pdf": "version 3",
+    ".pdf": "install pymupdf",
     ".xlsx": "version 4", ".pptx": "version 4",
     ".csv": "version 5", ".tsv": "version 5", ".html": "version 5", ".htm": "version 5",
     ".xml": "version 5", ".json": "version 5",

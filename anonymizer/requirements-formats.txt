@@ -1,5 +1,4 @@
 # Readers/writers for the next versions (not needed yet).
-pymupdf>=1.24          # PDF (v3) - AGPL licence: fine for internal use
 openpyxl>=3.1          # Excel .xlsx (v4)
 python-pptx>=1.0       # PowerPoint .pptx (v4)
 beautifulsoup4>=4.12   # HTML / XML (v5)

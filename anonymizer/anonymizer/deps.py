@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Dict, List
 
 PIP = "python -m pip install"
-CURRENT_VERSION = 2   # components needed up to this app version are required
+CURRENT_VERSION = 3   # components needed up to this app version are required
 
 # (distribution name, purpose, needed from version)
 CORE_PACKAGES = [
@@ -25,9 +25,9 @@ CORE_PACKAGES = [
     ("charset-normalizer", "Detects text file encodings", 1),
     ("lingua-language-detector", "Detects whether a document is English or Dutch", 1),
     ("lxml", "Reads and writes Word files (.docx/.doc)", 2),
+    ("pymupdf", "Reads and redacts PDF files", 3),
 ]
 FORMAT_PACKAGES = [
-    ("pymupdf", "PDF", 3),
     ("openpyxl", "Excel (.xlsx)", 4),
     ("python-pptx", "PowerPoint (.pptx)", 4),
     ("beautifulsoup4", "HTML / XML", 5),

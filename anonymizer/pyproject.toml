@@ -1,6 +1,6 @@
 [project]
 name = "anonymizer"
-version = "0.2.0"
+version = "0.3.0"
 description = "Local web app to anonymize documents with Microsoft Presidio (English and Dutch)"
 readme = "README.md"
 requires-python = ">=3.10,<3.14"
@@ -13,10 +13,11 @@ dependencies = [
   "charset-normalizer>=3.3",
   "lingua-language-detector>=2.0",
   "lxml>=5.0",
+  "pymupdf>=1.24",
 ]
 
 [project.optional-dependencies]
-formats = ["pymupdf>=1.24", "openpyxl>=3.1", "python-pptx>=1.0", "beautifulsoup4>=4.12"]
+formats = ["openpyxl>=3.1", "python-pptx>=1.0", "beautifulsoup4>=4.12"]
 dev = ["pytest>=8", "httpx>=0.27"]
 
 [project.scripts]

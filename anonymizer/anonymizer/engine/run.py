@@ -14,7 +14,7 @@ from typing import Dict, List, Optional
 
 from .. import scanner
 from ..adapters import PLANNED, adapter_for
-from ..adapters.base import Adapter, ExtractedDoc, Replacement
+from ..adapters.base import Adapter, ExtractedDoc, Replacement, SkipFile
 from ..config import CASE_SENSITIVE_TYPES, LANGUAGE_NAMES, REPORTS_DIRNAME
 from .logbus import LogBus
 
@@ -247,6 +247,9 @@ class Run:
                         self.log.warn(f"  {item.rel}: {note[len('WARNING '):]}")
                     else:
                         self.log.info(f"  {item.rel}: {note}")
+            except SkipFile as exc:
+                item.status, item.error = "skipped", str(exc)
+                self.log.warn(f"Skipped {item.rel}: {exc}")
             except Exception as exc:
                 item.status, item.error = "error", str(exc)
                 self.log.error(f"Could not read {item.rel}: {exc}")

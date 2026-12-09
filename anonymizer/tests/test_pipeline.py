@@ -93,6 +93,16 @@ def test_full_flow(tmp_path: Path, client):
         for secret in secrets:
             assert secret not in xml, f"{secret} left in {path.name}"
 
+    # PDF: page text, form, bookmarks and metadata clean; the protected copy was skipped
+    import pymupdf
+    for name in ["anonym_projectverslag.pdf", "anonym_dossier_intake.pdf"]:
+        d = pymupdf.open(tgt / "nl" / name)
+        readable = " ".join(p.get_text() for p in d) + " ".join(e[1] for e in d.get_toc()) + str(d.metadata)
+        readable += " ".join(w.field_value or "" for p in d for w in p.widgets())
+        for secret in ["Annemarie Visser", "annemarie.visser", "Jan de Vries", "123456782", "NL91ABNA0417164300"]:
+            assert secret not in readable, f"{secret} left in {name}"
+    assert not (tgt / "nl" / "anonym_projectverslag_beveiligd.pdf").exists()
+
     # Unsupported file is not copied, report + log exist, log has no original values
     assert not (tgt / "en" / "anonym_not_yet_supported.csv").exists()
     reports = list((tgt / "_anonymizer_reports").iterdir())

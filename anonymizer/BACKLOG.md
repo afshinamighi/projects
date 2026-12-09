@@ -45,13 +45,22 @@ Build order is incremental: each version is usable on its own and adds formats/f
 | 2.11 | `--check` command | `python -m anonymizer --check` prints the setup check in the terminal; works before anything is installed | ✅ |
 | 2.12 | Existing environments | README + Instructions: reuse Miniconda / existing Presidio installs | ✅ |
 
-## Version 3 — PDF 📋
+## Version 3 — PDF ✅
 
 | ID | Feature | Acceptance criteria | Status |
 |---|---|---|---|
-| 3.1 | PDF text layer | True redaction with PyMuPDF (underlying text removed); **black box with white label** (e.g. `<PERSON_1>`), label shrinks to fit | 📋 |
-| 3.2 | PDF hidden data | Metadata (incl. XMP), annotations/comments, form fields, bookmarks, attachments | 📋 |
-| 3.3 | Scanned page warning | Pages without a text layer are reported as “not anonymized — needs OCR” | 📋 |
+| 3.1 | PDF text layer | True redaction with PyMuPDF: characters under each value deleted, then a **black box with white label** (e.g. `<PERSON_1>`); text in columns, names wrapped over two lines and rotated pages handled; line art kept | ✅ |
+| 3.2 | Labels | Shrink to fit; box too small → plain black box (no label) | ✅ |
+| 3.3 | Clean save + self-check | File rebuilt (no old revisions inside); output read back and searched for every replaced value | ✅ |
+| 3.4 | Comments / annotations | Removed (sticky notes, highlights, stamps, file attachments) | ✅ |
+| 3.5 | Form fields | Values checked; form stays fillable | ✅ |
+| 3.6 | Bookmarks & links | Bookmark titles and link targets (`mailto:`) checked | ✅ |
+| 3.7 | Properties | Author/creator/producer emptied; XMP removed; title/subject/keywords checked; author names used as hints | ✅ |
+| 3.8 | Attachments & JavaScript | Removed | ✅ |
+| 3.9 | Invisible text | Redacted too (e.g. OCR layer), without drawing a box | ✅ |
+| 3.10 | Scanned / unreadable pages | Image-only pages and fonts without a character map flagged as **not anonymized** | ✅ |
+| 3.11 | Password-protected PDFs | Skipped with a log message; owner-only restrictions removed | ✅ |
+| 3.12 | PDF/A & signatures | Noted in the log (no longer PDF/A; signatures invalid) | ✅ |
 
 ## Version 4 — Excel & PowerPoint 📋
 
