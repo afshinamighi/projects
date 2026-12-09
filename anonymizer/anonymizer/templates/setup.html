@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Setup check{% endblock %}
+{% macro status(s) -%}
+  {%- if s == 'ok' %}<span class="st ok">✓ installed</span>
+  {%- elif s == 'warn' %}<span class="st warn">⚠ works</span>
+  {%- elif s == 'later' %}<span class="st later">○ needed later</span>
+  {%- else %}<span class="st bad">✕ missing</span>{% endif -%}
+{%- endmacro %}
+{% macro table(items, show_version=True) %}
+<table class="table">
+  <thead><tr><th>Component</th><th>Status</th><th>Purpose</th><th>Installed</th><th>Install command</th></tr></thead>
+  <tbody>
+  {% for i in items %}
+  <tr>
+    <td><strong>{{ i.name }}</strong>{% if i.needed_from and i.needed_from > 1 %} <small class="muted">from v{{ i.needed_from }}</small>{% endif %}</td>
+    <td>{{ status(i.status) }}</td>
+    <td class="muted">{{ i.purpose }}</td>
+    <td><code class="small">{{ i.version }}</code></td>
+    <td>{% if i.command %}<span class="cmd"><code>{{ i.command }}</code><button class="btn ghost tiny" data-copy="{{ i.command }}">copy</button></span>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}
+{% block content %}
+<div class="title-row">
+  <h1>Setup check</h1>
+  <a class="btn ghost" href="/setup">↻ Check again</a>
+</div>
+
+{% if check.ready %}
+<div class="alert ok">✓ Ready to anonymize. Everything needed for version 1 is installed.</div>
+{% else %}
+<div class="alert error">Some required components are missing. Run the commands below in the terminal where the virtual environment is active, then restart the app.
+  {% if check.missing_commands %}
+  <div class="cmd block"><code id="all-cmds">{{ check.missing_commands | join(' && ') }}</code>
+    <button class="btn ghost tiny" data-copy="{{ check.missing_commands | join(' && ') }}">copy all</button></div>
+  {% endif %}
+</div>
+{% endif %}
+<p class="muted">Platform: {{ check.platform }} · Python used by the app: <code>{{ check.core[0].executable }}</code></p>
+
+<h2>Core (required)</h2>
+{{ table(check.core) }}
+<h2>Language models</h2>
+<p class="hint">At least one is required. The large (<code>_lg</code>) models are the most accurate; <code>_sm</code>/<code>_md</code> work but miss more names.</p>
+{{ table(check.models) }}
+<h2>Document formats (next versions)</h2>
+{{ table(check.formats) }}
+<h2>System tools (next versions)</h2>
+{{ table(check.tools) }}
+<p>Step-by-step guide: <a href="/instructions">Instructions</a>.</p>
+{% endblock %}

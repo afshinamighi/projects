@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Review {{ run.id }}{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div class="title-row">
+  <h1>Review detected values</h1>
+  <a class="muted" href="/runs/{{ run.id }}">← back to log</a>
+</div>
+<p class="lead">Each row is one unique value across all files. <strong>Approve</strong> = replace it, <strong>Reject</strong> = keep it.
+  Expand a row to see every occurrence in context and switch single occurrences off.</p>
+
+<div class="card toolbar">
+  <div class="row wrap">
+    <input id="q" type="search" placeholder="Search values…">
+    <select id="f-type"><option value="">All types</option></select>
+    <select id="f-status">
+      <option value="">All statuses</option><option value="pending">Pending</option>
+      <option value="approve">Approved</option><option value="reject">Rejected</option>
+    </select>
+    <span class="sep"></span>
+    <button class="btn ok small" id="bulk-approve">✓ Approve shown</button>
+    <button class="btn bad small" id="bulk-reject">✕ Reject shown</button>
+  </div>
+  <div class="row wrap">
+    <span class="field-title nomargin">Default replacement:</span>
+    <select id="default-mode">
+      {% for key, label in modes.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+    </select>
+    <input id="default-custom" class="hidden" placeholder="custom text">
+    <span class="sep"></span>
+    <details class="add-manual">
+      <summary class="btn ghost small">+ Add missed value</summary>
+      <form id="manual-form" class="row wrap">
+        <input id="m-value" placeholder="exact text, e.g. Jansen" required>
+        <select id="m-type">
+          {% for id, label, on in entities %}<option value="{{ id }}">{{ id }}</option>{% endfor %}
+        </select>
+        <button class="btn primary small">Find &amp; add</button>
+      </form>
+    </details>
+  </div>
+</div>
+
+<div id="empty" class="card empty hidden">No personal data was detected. You can still add missed values above, or write the copies unchanged.</div>
+<table class="table review" id="groups">
+  <thead><tr>
+    <th class="c-dec">Decision</th><th>Value</th><th>Type</th><th class="num">Score</th>
+    <th class="num">Found</th><th>Replace with</th><th></th>
+  </tr></thead>
+  <tbody></tbody>
+</table>
+
+<div class="sticky-foot">
+  <span id="counts" class="muted"></span>
+  <span id="apply-error" class="bad"></span>
+  <button class="btn primary big" id="apply" disabled>Anonymize files →</button>
+</div>
+{% endblock %}
+{% block scripts %}<script type="application/json" id="entity-types">{{ entities | map(attribute=0) | list | tojson }}</script>
+<script>Anon.reviewPage("{{ run.id }}");</script>{% endblock %}

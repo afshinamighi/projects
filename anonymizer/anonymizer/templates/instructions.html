@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Instructions{% endblock %}
+{% block content %}
+<h1>Installation instructions</h1>
+<p class="lead">You need Python, a few Python packages, and the English and Dutch language models. After installing, open <a href="/setup">Setup check</a> to confirm.</p>
+
+<div class="tabs" role="tablist">
+  <button class="tab active" data-tab="mac">macOS</button>
+  <button class="tab" data-tab="linux">Linux</button>
+  <button class="tab" data-tab="win">Windows</button>
+</div>
+
+<section class="card tabpanel" data-panel="mac">
+  <h2><span class="step">1</span> Install Python 3.12</h2>
+  <p>Presidio supports Python <strong>3.10 – 3.13</strong>. Newer versions (3.14+) do not work yet. With <a href="https://brew.sh">Homebrew</a>:</p>
+  <pre class="code">brew install python@3.12</pre>
+  <h2><span class="step">2</span> Create a virtual environment</h2>
+  <pre class="code">cd /path/to/anonymizer
+python3.12 -m venv .venv
+source .venv/bin/activate</pre>
+  <h2><span class="step">3</span> Install packages and models</h2>
+  <pre class="code">python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m spacy download en_core_web_lg
+python -m spacy download nl_core_news_lg</pre>
+  <h2><span class="step">4</span> Start the app</h2>
+  <pre class="code">python -m anonymizer</pre>
+  <h2>Later versions (optional now)</h2>
+  <pre class="code">python -m pip install -r requirements-formats.txt   # Word, Excel, PowerPoint, PDF, HTML/XML
+brew install --cask libreoffice                     # old .doc files (v3)
+brew install tesseract tesseract-lang               # scanned PDFs (v5)</pre>
+</section>
+
+<section class="card tabpanel hidden" data-panel="linux">
+  <h2><span class="step">1</span> Install Python 3.12</h2>
+  <pre class="code">sudo apt install python3.12 python3.12-venv     # Debian/Ubuntu</pre>
+  <h2><span class="step">2</span> Create a virtual environment</h2>
+  <pre class="code">cd /path/to/anonymizer
+python3.12 -m venv .venv
+source .venv/bin/activate</pre>
+  <h2><span class="step">3</span> Install packages and models</h2>
+  <pre class="code">python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m spacy download en_core_web_lg
+python -m spacy download nl_core_news_lg</pre>
+  <h2><span class="step">4</span> Start the app</h2>
+  <pre class="code">python -m anonymizer</pre>
+  <h2>Later versions (optional now)</h2>
+  <pre class="code">python -m pip install -r requirements-formats.txt
+sudo apt install libreoffice tesseract-ocr tesseract-ocr-nld</pre>
+</section>
+
+<section class="card tabpanel hidden" data-panel="win">
+  <h2><span class="step">1</span> Install Python 3.12</h2>
+  <p>From <a href="https://www.python.org/downloads/">python.org</a> (tick “Add python.exe to PATH”) or:</p>
+  <pre class="code">winget install Python.Python.3.12</pre>
+  <h2><span class="step">2</span> Create a virtual environment (PowerShell)</h2>
+  <pre class="code">cd C:\path\to\anonymizer
+py -3.12 -m venv .venv
+.venv\Scripts\Activate.ps1</pre>
+  <h2><span class="step">3</span> Install packages and models</h2>
+  <pre class="code">python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m spacy download en_core_web_lg
+python -m spacy download nl_core_news_lg</pre>
+  <h2><span class="step">4</span> Start the app</h2>
+  <pre class="code">python -m anonymizer</pre>
+  <h2>Later versions (optional now)</h2>
+  <pre class="code">python -m pip install -r requirements-formats.txt
+winget install TheDocumentFoundation.LibreOffice
+winget install UB-Mannheim.TesseractOCR</pre>
+</section>
+
+<section class="card">
+  <h2>What gets installed</h2>
+  <table class="table">
+    <thead><tr><th>Component</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td><code>presidio-analyzer</code></td><td>Finds personal data: names, e-mail, phone, IBAN, BSN…</td></tr>
+      <tr><td><code>spacy</code> + <code>en_core_web_lg</code>, <code>nl_core_news_lg</code></td><td>Language models that recognise names, places and organisations (~0.5 GB each)</td></tr>
+      <tr><td><code>lingua-language-detector</code></td><td>Decides per document whether it is English or Dutch</td></tr>
+      <tr><td><code>charset-normalizer</code></td><td>Reads text files in any encoding</td></tr>
+      <tr><td><code>fastapi</code>, <code>uvicorn</code>, <code>jinja2</code></td><td>The local web interface</td></tr>
+      <tr><td><code>requirements-formats.txt</code></td><td>Word, Excel, PowerPoint, PDF, HTML/XML readers (versions 2–4)</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="card">
+  <h2>Troubleshooting</h2>
+  <ul>
+    <li><strong>“No spaCy language model is installed”</strong>: run the <code>spacy download</code> commands inside the <em>activated</em> virtual environment.</li>
+    <li><strong>Install errors on Python 3.14</strong>: recreate the environment with Python 3.12.</li>
+    <li><strong>Port 8765 already in use</strong>: <code>python -m anonymizer --port 8800</code>.</li>
+    <li><strong>Behind a company proxy</strong>: set <code>HTTPS_PROXY</code> before running <code>pip</code> / <code>spacy download</code>.</li>
+  </ul>
+</section>
+{% endblock %}
+{% block scripts %}<script>Anon.instructionsPage();</script>{% endblock %}

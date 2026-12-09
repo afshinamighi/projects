@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Run {{ run.id }}{% endblock %}
+{% block content %}
+<div class="title-row">
+  <h1>Run <code>{{ run.id }}</code></h1>
+  <span id="state" class="badge">{{ run.state }}</span>
+</div>
+<p class="muted">{{ run.config.source }} → {{ run.config.target }}</p>
+
+<div class="card" id="progress-card">
+  <div class="progress"><div id="bar"></div></div>
+  <div class="row between"><span id="progress-text">Starting…</span>
+    <span class="row">
+      <a id="to-review" class="btn primary hidden" href="/runs/{{ run.id }}/review">Review detected values →</a>
+      <a id="report" class="btn ghost hidden" href="/api/runs/{{ run.id }}/report">Download report (CSV)</a>
+      <a id="again" class="btn ghost hidden" href="/new">New run</a>
+    </span>
+  </div>
+  <div id="summary" class="summary hidden"></div>
+</div>
+
+<div class="card">
+  <div class="row between"><h2>Log</h2>
+    <label class="inline small"><input type="checkbox" id="autoscroll" checked> auto-scroll</label></div>
+  <pre id="log" class="log" aria-live="polite"></pre>
+  <p class="hint">The log shows steps and counts only — never the original values. It is also saved in <code>&lt;target&gt;/_anonymizer_reports/</code>.</p>
+</div>
+{% endblock %}
+{% block scripts %}<script>Anon.runPage("{{ run.id }}");</script>{% endblock %}

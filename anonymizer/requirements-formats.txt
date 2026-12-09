@@ -1,0 +1,7 @@
+# Readers/writers for the formats of versions 2-4 (not needed yet for version 1).
+beautifulsoup4>=4.12   # HTML / XML (v2)
+lxml>=5.0              # HTML / XML (v2)
+python-docx>=1.1       # Word .docx (v3)
+openpyxl>=3.1          # Excel .xlsx (v3)
+python-pptx>=1.0       # PowerPoint .pptx (v3)
+pymupdf>=1.24          # PDF (v4) - AGPL licence: fine for internal use

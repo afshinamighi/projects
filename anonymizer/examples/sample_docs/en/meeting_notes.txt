@@ -1,0 +1,9 @@
+Meeting notes - project kickoff
+
+Attendees: Emily Clarke (University of Twente), Mark Thompson, Priya Natarajan.
+
+Emily Clarke will send the data sharing agreement to mark.thompson@example.com before Friday.
+Questions can go to Priya on +31 20 123 4567.
+The test server runs at 192.168.10.24 and the dashboard at https://dashboard.example.org/project.
+
+Next meeting: Emily and Mark in Enschede.

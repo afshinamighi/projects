@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Runs{% endblock %}
+{% block content %}
+<h1>Runs</h1>
+<p class="muted">Runs are kept in memory until the app is stopped. Reports stay in each target folder.</p>
+{% if runs %}
+<table class="table">
+  <thead><tr><th>Started</th><th>Run</th><th>Source → target</th><th>State</th><th></th></tr></thead>
+  <tbody>
+  {% for r in runs %}
+    <tr>
+      <td>{{ r.created }}</td><td><code>{{ r.id }}</code></td>
+      <td class="muted">{{ r.config.source }} → {{ r.config.target }}</td>
+      <td><span class="badge state-{{ r.state }}">{{ r.state }}</span></td>
+      <td><a href="/runs/{{ r.id }}">Open</a>{% if r.state == 'review' %} · <a href="/runs/{{ r.id }}/review">Review</a>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="card empty">No runs yet. <a href="/new">Start a new run</a>.</div>
+{% endif %}
+{% endblock %}

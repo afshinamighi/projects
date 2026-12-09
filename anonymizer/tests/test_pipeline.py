@@ -1,0 +1,99 @@
+"""End-to-end tests with real Presidio + spaCy models (skipped when no model is installed)."""
+
+import shutil
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from anonymizer.engine.analyzer import installed_models
+
+MODELS = installed_models()
+pytestmark = pytest.mark.skipif(not all(MODELS.values()), reason="needs an English and a Dutch spaCy model")
+
+SAMPLES = Path(__file__).parent.parent / "examples" / "sample_docs"
+ENTITIES = ["PERSON", "LOCATION", "ORGANIZATION", "EMAIL_ADDRESS", "PHONE_NUMBER", "IBAN_CODE",
+            "NL_BSN", "NL_POSTCODE", "NL_KVK", "NL_LICENSE_PLATE", "IP_ADDRESS", "URL"]
+H = {"X-Anonymizer": "1"}
+
+
+@pytest.fixture()
+def client():
+    from anonymizer.app import app
+    return TestClient(app)
+
+
+def _wait(client, run_id, states, timeout=180):
+    import time
+    end = time.time() + timeout
+    while time.time() < end:
+        s = client.get(f"/api/runs/{run_id}").json()
+        if s["state"] in states:
+            return s
+        time.sleep(0.3)
+    raise AssertionError(f"timeout, last state {s['state']}")
+
+
+def test_full_flow(tmp_path: Path, client):
+    src = tmp_path / "src"
+    shutil.copytree(SAMPLES, src)
+    tgt = tmp_path / "out"
+
+    r = client.post("/api/runs", headers=H, json={
+        "source": str(src), "target": str(tgt), "languages": ["en", "nl"], "entities": ENTITIES,
+        "threshold": 0.35, "default_mode": "numbered", "conflict": "overwrite"})
+    assert r.status_code == 200, r.text
+    run_id = r.json()["id"]
+    assert _wait(client, run_id, {"review", "failed"})["state"] == "review"
+
+    groups = client.get(f"/api/runs/{run_id}/groups").json()["groups"]
+    by_value = {g["value"]: g for g in groups}
+    types = {g["type"] for g in groups}
+    assert {"NL_BSN", "IBAN_CODE", "EMAIL_ADDRESS", "NL_POSTCODE", "NL_KVK", "NL_LICENSE_PLATE"} <= types
+    assert "Jan de Vries" in by_value
+    # Propagation: "Jan de Vries" occurs twice in the Dutch file
+    assert by_value["Jan de Vries"]["count"] >= 2
+
+    # Applying with pending decisions is refused
+    r = client.post(f"/api/runs/{run_id}/decisions", headers=H, json={"groups": []})
+    assert r.status_code == 400
+
+    # Manual entity
+    r = client.post(f"/api/runs/{run_id}/manual", headers=H, json={"value": "Enschede", "entity_type": "LOCATION"})
+    assert r.status_code == 200
+    groups = client.get(f"/api/runs/{run_id}/groups").json()["groups"]
+
+    decisions = [{"id": g["id"], "status": "approve", "mode": "default"} for g in groups]
+    r = client.post(f"/api/runs/{run_id}/decisions", headers=H, json={"groups": decisions})
+    assert r.status_code == 200, r.text
+    assert _wait(client, run_id, {"done", "failed"})["state"] == "done"
+
+    nl_out = (tgt / "nl" / "anonym_verslag_intake.md").read_text(encoding="utf-8")
+    en_out = (tgt / "en" / "anonym_meeting_notes.txt").read_text(encoding="utf-8")
+    for secret in ["Jan de Vries", "123456782", "NL91ABNA0417164300", "jan.devries@example.nl", "3511 AB", "AB-123-C"]:
+        assert secret not in nl_out
+    for secret in ["Emily Clarke", "mark.thompson@example.com", "192.168.10.24", "Enschede"]:
+        assert secret not in en_out
+    assert "<PERSON_1>" in nl_out or "<PERSON_1>" in en_out
+    # Same value gets the same number everywhere
+    assert en_out.count("<PERSON_1>") >= 2
+
+    # Unsupported file is not copied, report + log exist, log has no original values
+    assert not (tgt / "en" / "anonym_not_yet_supported.csv").exists()
+    reports = list((tgt / "_anonymizer_reports").iterdir())
+    log = next(p for p in reports if p.suffix == ".log").read_text()
+    assert "Jan de Vries" not in log and "123456782" not in log
+    assert any(p.suffix == ".csv" for p in reports)
+
+    # Originals untouched
+    assert (src / "nl" / "verslag_intake.md").read_text(encoding="utf-8") == (SAMPLES / "nl" / "verslag_intake.md").read_text(encoding="utf-8")
+
+
+def test_post_requires_app_header(client, tmp_path):
+    r = client.post("/api/runs", json={"source": str(tmp_path), "target": str(tmp_path / "o"), "entities": ["PERSON"]})
+    assert r.status_code == 403
+
+
+def test_pages_render(client):
+    for path in ["/new", "/runs", "/setup", "/instructions"]:
+        assert client.get(path).status_code == 200, path

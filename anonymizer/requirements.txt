@@ -1,0 +1,12 @@
+# Core (version 1). Python 3.10 – 3.13 (3.12 recommended).
+presidio-analyzer>=2.2.362
+spacy>=3.8,<4
+fastapi>=0.115
+uvicorn>=0.30
+jinja2>=3.1
+charset-normalizer>=3.3
+lingua-language-detector>=2.0
+
+# Language models are installed separately:
+#   python -m spacy download en_core_web_lg
+#   python -m spacy download nl_core_news_lg

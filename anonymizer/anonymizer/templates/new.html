@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}New run{% endblock %}
+{% block content %}
+<h1>New anonymization run</h1>
+<p class="lead">Pick a source folder (subfolders included) and a target folder. You review every detected value before anything is written.
+  Output files keep the source's folder structure and are named <code>{{ prefix }}&lt;original name&gt;</code>. Originals are never changed.</p>
+
+<form id="run-form" class="stack" autocomplete="off">
+  <section class="card">
+    <h2><span class="step">1</span> Folders</h2>
+    <label>Source folder
+      <div class="row"><input name="source" id="source" required placeholder="{{ home }}/Documents/to-anonymize">
+        <button type="button" class="btn ghost" data-browse="source">Browse…</button></div>
+    </label>
+    <label>Target folder <small>(created if it does not exist)</small>
+      <div class="row"><input name="target" id="target" required placeholder="{{ home }}/Documents/anonymized">
+        <button type="button" class="btn ghost" data-browse="target">Browse…</button></div>
+    </label>
+    <label class="inline">If an output file already exists
+      <select name="conflict">
+        {% for key, label in conflicts.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <p class="hint">Supported now: {{ extensions | join(', ') }}. Other files are listed in the log as skipped.</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">2</span> What to detect</h2>
+    <div class="field-title">Document languages <small>(detected per document among the selected ones)</small></div>
+    <div class="chips">
+      {% for code, name, model in languages %}
+      <label class="chip {{ '' if model else 'disabled' }}" title="{{ model or 'No model installed — see Setup check' }}">
+        <input type="checkbox" name="languages" value="{{ code }}" {{ 'checked' if model else 'disabled' }}>
+        {{ name }} {% if model %}<small>{{ model }}</small>{% else %}<small class="bad">not installed</small>{% endif %}
+      </label>
+      {% endfor %}
+    </div>
+
+    <div class="field-title">Entity types
+      <span class="links"><a href="#" data-check="entities" data-on="1">all</a> · <a href="#" data-check="entities" data-on="0">none</a></span></div>
+    <div class="grid-checks">
+      {% for id, label, on in entities %}
+      <label><input type="checkbox" name="entities" value="{{ id }}" {{ 'checked' if on }}> {{ label }} <code>{{ id }}</code></label>
+      {% endfor %}
+    </div>
+
+    <label class="inline">Confidence threshold
+      <input type="range" name="threshold" min="0" max="1" step="0.05" value="{{ threshold }}" id="threshold">
+      <output id="threshold-out">{{ threshold }}</output>
+    </label>
+    <p class="hint">Lower = finds more (more to review), higher = fewer false alarms. Detections below the threshold are skipped automatically.</p>
+    <label class="inline"><input type="checkbox" name="name_parts" checked> Also find first names and surnames on their own
+      <small class="muted">(“Jan de Vries” → also “Jan”, “de Vries”)</small></label>
+    <p class="hint">Every detected value is also searched in all other files, so values the model missed elsewhere are replaced too.</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">3</span> Replacement</h2>
+    <div class="field-title">Default replacement <small>(can be changed per value during review)</small></div>
+    <div class="chips">
+      {% for key, label in modes.items() %}
+      <label class="chip"><input type="radio" name="default_mode" value="{{ key }}" {{ 'checked' if key == 'tag' }}> <code>{{ label }}</code></label>
+      {% endfor %}
+    </div>
+    <label id="custom-wrap" class="hidden">Custom replacement text
+      <input name="default_custom" placeholder="e.g. [REDACTED]">
+    </label>
+    <p class="hint">Example for “Jan de Vries”: <code>&lt;PERSON&gt;</code> · <code>&lt;PERSON_1&gt;</code> (same number everywhere) · <code>&lt;replaced&gt;</code> · your own text.</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">4</span> Hidden data to clean</h2>
+    <p class="hint">Personal data often hides outside the main text. These options apply to Word, Excel, PowerPoint and PDF (coming in versions 3–4); text files have no hidden data.</p>
+    <div class="grid-checks">
+      {% for id, label in hidden %}
+      <label><input type="checkbox" name="hidden" value="{{ id }}" checked> {{ label }}</label>
+      {% endfor %}
+    </div>
+  </section>
+
+  <div class="actions">
+    <div id="form-error" class="alert error hidden"></div>
+    <button class="btn primary big" type="submit">Scan &amp; detect →</button>
+  </div>
+</form>
+
+<dialog id="browser">
+  <div class="dlg-head"><strong>Choose folder</strong><button class="btn ghost small" data-close>✕</button></div>
+  <div class="dlg-path"><button class="btn ghost small" id="dir-up">↑ Up</button><code id="dir-path"></code></div>
+  <ul id="dir-list" class="dir-list"></ul>
+  <div class="dlg-foot"><button class="btn primary" id="dir-choose">Use this folder</button></div>
+</dialog>
+{% endblock %}
+{% block scripts %}<script>Anon.newRunPage();</script>{% endblock %}
