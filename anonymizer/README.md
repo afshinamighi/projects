@@ -23,6 +23,9 @@ detected value**, and writes anonymized copies to a target folder with the same 
 ```
 
 1. **New run**: choose source and target folder, languages, entity types, confidence threshold and default replacement.
+   Defaults: person names, e-mail, locations and organisations; threshold 0.6; replacement `<replaced>`.
+   The threshold applies to what the language model finds (names, places, organisations); ticked numbers and
+   codes (phone, IBAN, BSN, postcode…) are found by fixed patterns and checks and are always included.
 2. **Detect**: each document's language is detected (English or Dutch). Presidio then finds names, places, organisations,
    e-mail, phone, IBAN, BSN, postcodes, … Every value found is also searched in all other files (*propagation*),
    and first names / surnames of detected persons are searched separately (*name parts*).
@@ -311,6 +314,8 @@ Tests use a temporary lists folder, never your real lists.
 - PDF: words broken by hyphenation over two lines (“Jan-” / “sen”) and fonts without a character map
   (text extracts as gibberish — flagged) can be missed. Spot-check redacted PDFs.
 - PDF support uses PyMuPDF (AGPL licence): fine for internal use; distributing the app needs AGPL compliance or a commercial licence.
+- After updating the app, pages always load the new scripts. If a page ever looks empty or broken,
+  a red message says what went wrong — reload with Cmd+Shift+R and report the message if it stays.
 - Runs are kept in memory: closing the app ends unfinished reviews (save & resume is planned for v5).
 - Replacement is done by the app per format rather than by `presidio-anonymizer`, because Word/PDF/Excel
   need position-exact edits inside the file structure. Detection is fully Presidio.

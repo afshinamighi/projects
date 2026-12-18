@@ -198,3 +198,6 @@ textarea { width: 100%; font: inherit; font-family: var(--mono); font-size: .85r
 .test-result pre { white-space: pre-wrap; background: var(--bg); padding: .5rem; border-radius: 7px; font-size: .85rem; }
 .test-result mark { background: var(--mark); }
 #rules tr.off td { opacity: .5; }
+
+.page-error { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); z-index: 20; max-width: 760px;
+  background: var(--bad-bg); color: var(--bad); border: 1px solid var(--bad); border-radius: var(--radius); padding: .7rem 1rem; }

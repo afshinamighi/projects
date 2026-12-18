@@ -82,6 +82,8 @@ def test_learning_suggests_threshold_for_noisy_type():
     sug = {r["type"]: r for r in s.suggestions(0.35)}
     assert sug["ORGANIZATION"]["suggested"] == 0.5
     assert sug["PERSON"]["suggested"] is None
+    # Without an explicit base, ORGANIZATION is compared with the run threshold (0.6): 0.5 is no improvement
+    assert {r["type"]: r for r in s.suggestions()}["ORGANIZATION"]["suggested"] is None
     s.set_threshold("ORGANIZATION", 0.5)
     assert Store(s.path).data.thresholds == {"ORGANIZATION": 0.5}
     assert "decisions" not in str(s.data.stats) and "Jan" not in str(s.data.stats)   # counts only

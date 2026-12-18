@@ -272,11 +272,17 @@ class Store:
                 self.data.thresholds[entity_type] = round(max(0.0, min(1.0, float(value))), 2)
             self.save()
 
-    def suggestions(self, base_threshold: float = 0.35) -> List[Dict]:
+    def suggestions(self, base_threshold: Optional[float] = None) -> List[Dict]:
         """Per type: decision counts and, when the data supports it, a suggested threshold
-        that drops most rejected detections while keeping almost all approved ones."""
+        that drops most rejected detections while keeping almost all approved ones.
+        Only thresholds above the one already in use are suggested."""
+        from .config import CASE_SENSITIVE_TYPES, DEFAULT_THRESHOLD, PATTERN_THRESHOLD
+
         out = []
         for etype, bands in sorted(self.data.stats.items()):
+            model_type = etype in CASE_SENSITIVE_TYPES or etype == "DATE_TIME"
+            base = base_threshold if base_threshold is not None else (
+                DEFAULT_THRESHOLD if model_type else PATTERN_THRESHOLD)
             app, rej = bands["approved"], bands["rejected"]
             n_app, n_rej = sum(app), sum(rej)
             row = {"type": etype, "approved": n_app, "rejected": n_rej,
@@ -286,7 +292,7 @@ class Store:
                     rej_below, app_below = sum(rej[:band]), sum(app[:band])
                     if rej_below >= 0.6 * n_rej and app_below <= 0.05 * max(n_app, 1):
                         t = band / BANDS
-                        if t > (row["threshold"] or base_threshold):
+                        if t > (row["threshold"] or base):
                             row["suggested"] = t
                             row["reason"] = (f"would skip {rej_below} of {n_rej} rejected and "
                                              f"{app_below} of {n_app} approved detections")

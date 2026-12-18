@@ -87,6 +87,15 @@ Build order is incremental: each version is usable on its own and adds formats/f
 | 3.2.8 | Pre-decided values visible | Review shows why a value was decided (list / rule) and can still be changed; filter “decided by lists / rules” | ✅ |
 | 3.2.9 | Local and private | Stored in the user's application-data folder (file readable only by the user), never in the project folder; can be switched off per run | ✅ |
 
+## Version 3.3 — Defaults and fixes ✅
+
+| ID | Feature | Acceptance criteria | Status |
+|---|---|---|---|
+| 3.3.1 | Defaults | Replacement `<replaced>`; threshold 0.6; only person names, e-mail, locations and organisations ticked | ✅ |
+| 3.3.2 | Threshold scope | The threshold applies to model detections (names, places, organisations); ticked number/code types (phone 0.4, postcode, …) use the pattern scale (0.35) so they are never silently dropped | ✅ |
+| 3.3.3 | Empty review page (bug) | Scripts/styles get a version in their URL and pages are never cached, so an outdated script from an earlier version is never used | ✅ |
+| 3.3.4 | Visible page errors | A script error shows a message on the page instead of an empty screen | ✅ |
+
 ## Version 4 — Excel & PowerPoint 📋
 
 | ID | Feature | Acceptance criteria | Status |

@@ -1,6 +1,6 @@
 [project]
 name = "anonymizer"
-version = "0.3.2"
+version = "0.3.3"
 description = "Local web app to anonymize documents with Microsoft Presidio (English and Dutch)"
 readme = "README.md"
 requires-python = ">=3.10,<3.14"

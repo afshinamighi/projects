@@ -15,7 +15,7 @@ from typing import Dict, List, Optional
 from .. import scanner
 from ..adapters import PLANNED, adapter_for
 from ..adapters.base import Adapter, ExtractedDoc, Replacement, SkipFile
-from ..config import CASE_SENSITIVE_TYPES, LANGUAGE_NAMES, REPORTS_DIRNAME
+from ..config import CASE_SENSITIVE_TYPES, LANGUAGE_NAMES, PATTERN_THRESHOLD, REPORTS_DIRNAME
 from .logbus import LogBus
 
 # Run states
@@ -29,7 +29,7 @@ class RunConfig:
     languages: List[str]
     entities: List[str]
     threshold: float
-    default_mode: str = "tag"          # tag | numbered | replaced | custom
+    default_mode: str = "replaced"     # tag | numbered | replaced | custom
     default_custom: str = ""
     conflict: str = "overwrite"        # overwrite | skip | number
     hidden_data: Dict[str, bool] = field(default_factory=dict)
@@ -236,7 +236,8 @@ class Run:
         overrides = {t: v for t, v in overrides.items() if t in self.config.entities}
         if overrides:
             self.log.info("Per-type thresholds: " + ", ".join(f"{t} {v:.2f}" for t, v in sorted(overrides.items())))
-        floor = min([self.config.threshold, *overrides.values()])
+        floor = min([self.config.threshold, PATTERN_THRESHOLD, *overrides.values()])
+        pattern_threshold = min(PATTERN_THRESHOLD, self.config.threshold)
 
         for item in todo:
             try:
@@ -248,7 +249,9 @@ class Run:
                     if not seg.strip():
                         continue
                     for c in analyze_text(seg, item.language, self.config.entities, floor):
-                        if c.score < overrides.get(c.entity_type, self.config.threshold):
+                        # The run threshold is for the language model; patterns/checksums have their own scale.
+                        needed = overrides.get(c.entity_type, self.config.threshold if c.ner else pattern_threshold)
+                        if c.score < needed:
                             continue
                         self._add_occurrence(item.id, idx, c.start, c.end, c.entity_type, c.score,
                                              "detected", seg[c.start:c.end])

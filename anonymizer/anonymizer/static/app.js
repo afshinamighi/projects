@@ -84,7 +84,7 @@ const Anon = (() => {
       const body = {
         source: form.source.value.trim(), target: form.target.value.trim(),
         languages: checked("languages"), entities: checked("entities"),
-        threshold: Number(thr.value), default_mode: checked("default_mode")[0] || "tag",
+        threshold: Number(thr.value), default_mode: checked("default_mode")[0] || "replaced",
         default_custom: form.default_custom.value, conflict: form.conflict.value, hidden_data: hidden,
         name_parts: form.name_parts.checked,
         start_state: checked("start_state")[0] || "approve", use_saved: form.use_saved.checked,
@@ -141,6 +141,9 @@ const Anon = (() => {
     const tbody = $("#groups tbody");
     const ENTITY_TYPES = JSON.parse(document.getElementById("entity-types").textContent);
     const MODE_LABEL = { tag: "<TYPE>", numbered: "<TYPE_n>", replaced: "<replaced>", custom: "Custom…" };
+
+    // Start with clean filters (browsers may restore old values when going back).
+    $("#q").value = ""; $("#f-type").value = ""; $("#f-status").value = ""; $("#sort").value = "type";
 
     async function load() {
       data = await api(`/api/runs/${runId}/groups`);

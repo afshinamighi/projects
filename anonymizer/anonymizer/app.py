@@ -21,6 +21,19 @@ from .adapters import supported_extensions
 from .engine.run import DONE, REVIEW, RUNS, Run, RunConfig
 
 BASE = Path(__file__).parent
+
+
+def _asset_version() -> str:
+    """Changes whenever a CSS/JS file changes, so browsers never use an outdated copy."""
+    import hashlib
+
+    h = hashlib.sha1()
+    for f in sorted((BASE / "static").iterdir()):
+        h.update(f.read_bytes())
+    return h.hexdigest()[:10]
+
+
+ASSET_VERSION = _asset_version()
 app = FastAPI(title=config.APP_NAME, version=config.VERSION, docs_url=None, redoc_url=None)
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 templates = Jinja2Templates(directory=BASE / "templates")
@@ -37,11 +50,15 @@ async def require_app_header(request: Request, call_next):
         from fastapi.responses import JSONResponse
 
         return JSONResponse({"detail": "Missing X-Anonymizer header"}, status_code=403)
-    return await call_next(request)
+    response = await call_next(request)
+    # Pages and data are always fetched fresh; scripts/styles are versioned in their URL.
+    if not request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 def page(request: Request, name: str, **ctx):
-    ctx.update(app_name=config.APP_NAME, version=config.VERSION, active=name)
+    ctx.update(app_name=config.APP_NAME, version=config.VERSION, active=name, asset_version=ASSET_VERSION)
     return templates.TemplateResponse(request, f"{name}.html", ctx)
 
 
@@ -113,7 +130,7 @@ class RunIn(BaseModel):
     languages: List[str] = Field(default_factory=lambda: ["en", "nl"])
     entities: List[str]
     threshold: float = config.DEFAULT_THRESHOLD
-    default_mode: str = "tag"
+    default_mode: str = "replaced"
     default_custom: str = ""
     conflict: str = "overwrite"
     hidden_data: Dict[str, bool] = Field(default_factory=dict)

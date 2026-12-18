@@ -1,7 +1,7 @@
 """Central settings for the Anonymizer app."""
 
 APP_NAME = "Anonymizer"
-VERSION = "0.3.2"
+VERSION = "0.3.3"
 
 # The server only listens on the local machine: documents never leave it.
 HOST = "127.0.0.1"
@@ -13,7 +13,10 @@ REPORTS_DIRNAME = "_anonymizer_reports"
 # Size of the text chunks sent to Presidio (characters). Chunks are cut at line ends.
 SEGMENT_SIZE = 20_000
 
-DEFAULT_THRESHOLD = 0.35
+DEFAULT_THRESHOLD = 0.6     # for names, places, organisations (found by the language model)
+# Numbers and codes found by patterns/checksums (phone, IBAN, BSN, postcode, …) have their own,
+# lower scores (phone numbers score 0.4); they use this threshold so ticking them always works.
+PATTERN_THRESHOLD = 0.35
 
 # spaCy models per language, best first. The first installed one is used.
 MODEL_CANDIDATES = {
@@ -25,19 +28,19 @@ LANGUAGE_NAMES = {"en": "English", "nl": "Dutch"}
 # (entity id, label, ticked by default)
 ENTITY_CATALOG = [
     ("PERSON", "Person names", True),
+    ("EMAIL_ADDRESS", "E-mail addresses", True),
     ("LOCATION", "Locations / addresses", True),
     ("ORGANIZATION", "Organisations", True),
-    ("EMAIL_ADDRESS", "E-mail addresses", True),
-    ("PHONE_NUMBER", "Phone numbers", True),
-    ("IBAN_CODE", "IBAN bank accounts", True),
-    ("CREDIT_CARD", "Credit card numbers", True),
-    ("NL_BSN", "BSN (Dutch citizen service number)", True),
-    ("NL_POSTCODE", "Dutch postcodes", True),
-    ("NL_KVK", "KvK numbers (Chamber of Commerce)", True),
-    ("NL_LICENSE_PLATE", "Dutch license plates", True),
-    ("IP_ADDRESS", "IP addresses", True),
-    ("URL", "Web addresses (URL)", True),
-    ("CRYPTO", "Crypto wallet addresses", True),
+    ("PHONE_NUMBER", "Phone numbers", False),
+    ("IBAN_CODE", "IBAN bank accounts", False),
+    ("CREDIT_CARD", "Credit card numbers", False),
+    ("NL_BSN", "BSN (Dutch citizen service number)", False),
+    ("NL_POSTCODE", "Dutch postcodes", False),
+    ("NL_KVK", "KvK numbers (Chamber of Commerce)", False),
+    ("NL_LICENSE_PLATE", "Dutch license plates", False),
+    ("IP_ADDRESS", "IP addresses", False),
+    ("URL", "Web addresses (URL)", False),
+    ("CRYPTO", "Crypto wallet addresses", False),
     ("DATE_TIME", "Dates and times (noisy)", False),
     ("NRP", "Nationality / religious / political group", False),
     ("MAC_ADDRESS", "MAC addresses", False),
