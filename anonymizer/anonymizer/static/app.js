@@ -342,7 +342,6 @@ const Anon = (() => {
 
     async function load() {
       data = await api("/api/lists");
-      $("#store-path").textContent = data.path;
       renderRules(); renderList("deny"); renderList("allow"); renderLearning();
     }
 
@@ -439,6 +438,20 @@ const Anon = (() => {
     load().catch((ex) => msg(ex.message, false));
   }
 
+  /* ------------------------------------------------------------ Home: responsibility statement */
+  function homePage() {
+    const box = $("#accept-box"), btn = $("#accept-btn");
+    if (!box) return;                       // already accepted
+    box.addEventListener("change", () => (btn.disabled = !box.checked));
+    $("#accept-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await api("/api/accept", { accepted: box.checked });
+        location.href = "/new";
+      } catch (ex) { alert(ex.message); }
+    });
+  }
+
   /* ------------------------------------------------------------ Instructions tabs */
   function instructionsPage() {
     const isWin = navigator.userAgent.includes("Windows"), isLinux = /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
@@ -450,5 +463,5 @@ const Anon = (() => {
     show(isWin ? "win" : isLinux ? "linux" : "mac");
   }
 
-  return { newRunPage, runPage, reviewPage, listsPage, instructionsPage };
+  return { homePage, newRunPage, runPage, reviewPage, listsPage, instructionsPage };
 })();

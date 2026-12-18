@@ -310,7 +310,6 @@ class Store:
         d = asdict(self.data)
         d.pop("stats")
         d["suggestions"] = self.suggestions()
-        d["path"] = str(self.path)
         return d
 
 

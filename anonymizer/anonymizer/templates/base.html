@@ -9,11 +9,14 @@
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="/new"><span class="logo">▮▯</span> {{ app_name }}</a>
+  <a class="brand" href="/home"><span class="logo">▮▯</span> {{ app_name }}</a>
   <nav>
-    <a href="/new" class="{{ 'active' if active == 'new' }}">New run</a>
-    <a href="/runs" class="{{ 'active' if active in ('runs', 'run', 'review') }}">Runs</a>
-    <a href="/lists" class="{{ 'active' if active == 'lists' }}">Lists &amp; rules</a>
+    {% set lock = '' if accepted else 'locked' %}
+    {% set lock_title = '' if accepted else 'Accept the statement on the Home page first' %}
+    <a href="/home" class="{{ 'active' if active == 'home' }}">Home</a>
+    <a href="/new" class="{{ 'active' if active == 'new' }} {{ lock }}" title="{{ lock_title }}" {{ 'aria-disabled=true tabindex=-1' if not accepted }}>New run</a>
+    <a href="/lists" class="{{ 'active' if active == 'lists' }} {{ lock }}" title="{{ lock_title }}" {{ 'aria-disabled=true tabindex=-1' if not accepted }}>Lists &amp; rules</a>
+    <a href="/runs" class="{{ 'active' if active in ('runs', 'run', 'review') }} {{ lock }}" title="{{ lock_title }}" {{ 'aria-disabled=true tabindex=-1' if not accepted }}>Runs</a>
     <a href="/setup" class="{{ 'active' if active == 'setup' }}">Setup check</a>
     <a href="/instructions" class="{{ 'active' if active == 'instructions' }}">Instructions</a>
   </nav>

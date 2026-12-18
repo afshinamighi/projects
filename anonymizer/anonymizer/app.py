@@ -34,6 +34,12 @@ def _asset_version() -> str:
 
 
 ASSET_VERSION = _asset_version()
+
+# The responsibility statement on Home must be accepted every time the app starts
+# (kept in memory only, so a restart asks again).
+ACCEPTANCE = {"accepted": False, "at": ""}
+OPEN_PATHS = ("/home", "/setup", "/instructions", "/static/", "/api/accept")
+
 app = FastAPI(title=config.APP_NAME, version=config.VERSION, docs_url=None, redoc_url=None)
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 templates = Jinja2Templates(directory=BASE / "templates")
@@ -46,10 +52,15 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost
 async def require_app_header(request: Request, call_next):
     """State-changing API calls must carry a custom header. Browsers do not let other
     websites send it to this server, so they cannot start runs or write files."""
-    if request.method == "POST" and request.headers.get("x-anonymizer") != "1":
-        from fastapi.responses import JSONResponse
+    from fastapi.responses import JSONResponse
 
+    if request.method == "POST" and request.headers.get("x-anonymizer") != "1":
         return JSONResponse({"detail": "Missing X-Anonymizer header"}, status_code=403)
+    path = request.url.path
+    if not ACCEPTANCE["accepted"] and path != "/" and not path.startswith(OPEN_PATHS):
+        if path.startswith("/api/"):
+            return JSONResponse({"detail": "Accept the statement on the Home page first."}, status_code=403)
+        return RedirectResponse("/home", status_code=303)
     response = await call_next(request)
     # Pages and data are always fetched fresh; scripts/styles are versioned in their URL.
     if not request.url.path.startswith("/static/"):
@@ -58,7 +69,8 @@ async def require_app_header(request: Request, call_next):
 
 
 def page(request: Request, name: str, **ctx):
-    ctx.update(app_name=config.APP_NAME, version=config.VERSION, active=name, asset_version=ASSET_VERSION)
+    ctx.update(app_name=config.APP_NAME, version=config.VERSION, active=name, asset_version=ASSET_VERSION,
+               accepted=ACCEPTANCE["accepted"])
     return templates.TemplateResponse(request, f"{name}.html", ctx)
 
 
@@ -71,8 +83,28 @@ def get_run(run_id: str) -> Run:
 
 # ---------------------------------------------------------------- pages
 @app.get("/", include_in_schema=False)
-def home():
-    return RedirectResponse("/new")
+def root():
+    return RedirectResponse("/home" if not ACCEPTANCE["accepted"] else "/new")
+
+
+@app.get("/home", response_class=HTMLResponse)
+def home_page(request: Request):
+    return page(request, "home", components=deps.components(), acceptance=ACCEPTANCE,
+                formats=supported_extensions())
+
+
+class AcceptIn(BaseModel):
+    accepted: bool
+
+
+@app.post("/api/accept")
+def accept(body: AcceptIn):
+    if not body.accepted:
+        raise HTTPException(400, "Tick the box to accept the statement.")
+    import time
+
+    ACCEPTANCE.update(accepted=True, at=time.strftime("%H:%M"))
+    return {"accepted": True}
 
 
 @app.get("/new", response_class=HTMLResponse)

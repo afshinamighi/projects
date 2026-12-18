@@ -14,6 +14,14 @@ detected value**, and writes anonymized copies to a target folder with the same 
 
 ---
 
+## Home page and responsibility
+
+The app opens on **Home**: what the tool does, the NLP libraries it uses (with installed versions), how accurate
+detection is, and how English and Dutch are handled. At the bottom is a statement that detection is **not 100%
+accurate** and that you are responsible for reviewing, deciding and checking the output. **New run**, **Lists & rules**
+and **Runs** stay locked until you tick and accept it — every time the app starts. *Setup check* and *Instructions*
+are always available.
+
 ## How it works
 
 ```
@@ -242,10 +250,11 @@ python -m anonymizer --no-browser
 ```
 
 1. Open **Setup check** once to confirm everything is installed.
-2. **New run** → pick folders (type a path or use *Browse…*) → *Scan & detect*.
-3. Follow the live log; when analysis is done click **Review detected values**.
-4. Decide on every value → **Anonymize files**.
-5. Download the CSV report or open `<target>/_anonymizer_reports/`.
+2. Read **Home** and accept the responsibility statement.
+3. **New run** → pick folders (type a path or use *Browse…*) → *Scan & detect*.
+4. Follow the live log; when analysis is done click **Review detected values**.
+5. Decide on every value → **Anonymize files**.
+6. Download the CSV report or open `<target>/_anonymizer_reports/`.
 
 Try it with the sample documents in `examples/sample_docs/` (fictional data).
 

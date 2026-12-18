@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block mainclass %}home{% endblock %}
+{% block content %}
+<h1>{{ app_name }}</h1>
+<p class="lead">Finds personal data in the documents of a folder, lets you review every value found, and writes anonymized
+  copies to a separate folder. Everything runs on this computer; documents are never uploaded.</p>
+
+<section class="card">
+  <h2>How it works</h2>
+  <div class="steps">
+    <div><b>1 · Scan</b><span>a folder and its subfolders</span></div>
+    <div><b>2 · Detect</b><span>names, e-mail, places, numbers…</span></div>
+    <div><b>3 · Review</b><span>you decide per value</span></div>
+    <div><b>4 · Write</b><span><code>anonym_</code> copies, same folders</span></div>
+    <div><b>5 · Report</b><span>log and CSV per run</span></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Features</h2>
+  <div class="cols">
+    <ul>
+      <li><strong>Formats:</strong> {{ formats | join(', ') }} (Excel, PowerPoint, CSV, HTML, XML are planned)</li>
+      <li><strong>Hidden data:</strong> comments, tracked changes, document properties, headers and footers, footnotes, form fields, bookmarks, attachments</li>
+      <li><strong>PDF:</strong> text is really removed, not just covered by a black box</li>
+      <li><strong>Review:</strong> one row per unique value across all files, with context; tick or untick in bulk</li>
+    </ul>
+    <ul>
+      <li><strong>Replacement:</strong> <code>&lt;replaced&gt;</code>, <code>&lt;PERSON&gt;</code>, numbered <code>&lt;PERSON_1&gt;</code> or your own text</li>
+      <li><strong>Lists &amp; rules:</strong> values to always or never replace, regular expressions, CSV upload</li>
+      <li><strong>Learning:</strong> suggests stricter settings for types you often reject</li>
+      <li><strong>Local only:</strong> the app only answers on this computer; nothing leaves it</li>
+    </ul>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Under the hood</h2>
+  <p class="hint">Detection is done by open-source natural-language processing (NLP) libraries. Installed on this computer:</p>
+  <table class="table">
+    <thead><tr><th>Component</th><th>What it does</th><th>Installed</th></tr></thead>
+    <tbody>
+    {% for c in components %}
+      <tr><td><strong>{{ c.name }}</strong></td><td class="muted">{{ c.role }}</td>
+        <td>{% if c.version == 'not installed' %}<span class="st later">not installed</span>{% else %}<code class="small">{{ c.version }}</code>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card">
+  <h2>How accurate is it?</h2>
+  <div class="cols">
+    <div>
+      <p>Automatic detection makes two kinds of mistakes:</p>
+      <ul>
+        <li><strong>Missed personal data</strong> — stays in the document. This is the dangerous one.</li>
+        <li><strong>False alarms</strong> — normal words flagged as personal data (e.g. “Intake”). These only cost review time.</li>
+      </ul>
+      <p class="hint">No accuracy percentage is given: it has not been measured on real documents yet (a measured evaluation is planned).</p>
+    </div>
+    <div>
+      <ul>
+        <li><strong>Reliable:</strong> values with a fixed form — e-mail addresses, IBAN, BSN (checked with the 11-proef), phone numbers.</li>
+        <li><strong>Less reliable:</strong> names, places and organisations, which the language model recognises from context.
+          Weak spots: uncommon or foreign names, names in tables or lists with little text around them, all-caps text, abbreviations.</li>
+        <li><strong>Not checked:</strong> text inside images and scanned pages (flagged in the log).</li>
+        <li><strong>What helps:</strong> the large language models, a lower threshold (more to review, fewer misses), and your lists and rules.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>English and Dutch</h2>
+  <ul>
+    <li><strong>Two languages, two models.</strong> You choose English, Dutch or both for a run. Each document is assigned one language automatically, and that language's own model is used.</li>
+    <li><strong>Dutch numbers in every document.</strong> BSN, postcodes, KvK numbers and license plates are checked in English and Dutch documents alike.</li>
+    <li><strong>Mixed-language documents</strong> are analysed in their main language only; names in the other language are more likely to be missed.</li>
+    <li><strong>Model quality differs.</strong> The Dutch model tends to miss more names than the English one — review Dutch documents with extra care.</li>
+  </ul>
+</section>
+
+<section class="card responsibility" id="responsibility">
+  <h2>Your responsibility</h2>
+  <p class="statement">This tool supports your work; it does not do it for you. Detection relies on automatic, NLP-based libraries
+    (Microsoft Presidio and spaCy language models), which are <u>not 100% accurate</u>: they can miss personal data and can flag
+    text that is not personal data. You remain responsible for reviewing every detected value, deciding what is replaced,
+    and checking the anonymized documents again before you use or share them. The tool is provided “as is”, without any warranty.</p>
+  {% if acceptance.accepted %}
+  <div class="accept-row">
+    <span class="accepted-note">✓ Accepted at {{ acceptance.at }} — you will be asked again when the app restarts.</span>
+    <a class="btn primary" href="/new">Start a new run →</a>
+  </div>
+  {% else %}
+  <form id="accept-form" class="accept-row">
+    <label class="inline"><input type="checkbox" id="accept-box"> I understand and accept this responsibility.</label>
+    <button class="btn primary big" id="accept-btn" disabled>Accept and continue →</button>
+  </form>
+  <p class="hint">Until you accept, <em>New run</em>, <em>Lists &amp; rules</em> and <em>Runs</em> are locked. <em>Setup check</em> and <em>Instructions</em> stay available.</p>
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}<script>Anon.homePage();</script>{% endblock %}

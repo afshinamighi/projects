@@ -96,6 +96,16 @@ Build order is incremental: each version is usable on its own and adds formats/f
 | 3.3.3 | Empty review page (bug) | Scripts/styles get a version in their URL and pages are never cached, so an outdated script from an earlier version is never used | ✅ |
 | 3.3.4 | Visible page errors | A script error shows a message on the page instead of an empty screen | ✅ |
 
+## Version 3.4 — Home page and responsibility statement ✅
+
+| ID | Feature | Acceptance criteria | Status |
+|---|---|---|---|
+| 3.4.1 | Home page | Explains the tool, how it works, features, the NLP libraries with their installed versions, accuracy (missed data vs false alarms, strong and weak spots) and English/Dutch handling | ✅ |
+| 3.4.2 | Responsibility statement | Red statement: detection is not 100% accurate; the user is responsible for review, decisions and checking the output. Must be ticked and accepted | ✅ |
+| 3.4.3 | Lock until accepted | New run, Lists & rules and Runs (pages and API) are locked until accepted; Setup check and Instructions stay open; asked again every time the app starts | ✅ |
+| 3.4.4 | Tab order | Home · New run · Lists & rules · Runs · Setup check · Instructions | ✅ |
+| 3.4.5 | No local paths on screen | The Lists page no longer shows the folder where lists are stored | ✅ |
+
 ## Version 4 — Excel & PowerPoint 📋
 
 | ID | Feature | Acceptance criteria | Status |

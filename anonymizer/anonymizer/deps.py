@@ -109,6 +109,29 @@ def check_system_tools() -> List[Dict]:
     return out
 
 
+def components() -> List[Dict]:
+    """Underlying libraries and models with their installed versions (for the Home page)."""
+    rows = [
+        ("Microsoft Presidio", "presidio-analyzer", "Finds personal data: combines language models, patterns and checksums"),
+        ("spaCy", "spacy", "Natural-language processing engine that runs the language models"),
+    ]
+    out = [{"name": n, "role": r, "version": _version(d) or "not installed"} for n, d, r in rows]
+    for code, label, names in MODELS:
+        found = next((n for n in names if util.find_spec(n) is not None), None)
+        out.append({"name": f"{label} model", "role": f"Recognises names, places and organisations in {label} text",
+                    "version": f"{found} {_version(found) or ''}".strip() if found else "not installed"})
+    for name, dist, role in [
+        ("Lingua", "lingua-language-detector", "Decides per document whether it is English or Dutch"),
+        ("PyMuPDF", "pymupdf", "Reads PDF files and removes (redacts) text from them"),
+        ("lxml", "lxml", "Reads and writes Word files"),
+    ]:
+        out.append({"name": name, "role": role, "version": _version(dist) or "not installed"})
+    soffice = check_system_tools()[0]
+    out.append({"name": "LibreOffice", "role": "Converts old .doc files (optional)",
+                "version": "installed" if soffice["status"] == "ok" else "not installed"})
+    return out
+
+
 def check_all() -> Dict:
     core = [check_python()] + check_packages(CORE_PACKAGES)
     models = check_models()

@@ -10,3 +10,15 @@ def isolated_store(tmp_path, monkeypatch):
     store._store = None
     yield
     store._store = None
+
+
+@pytest.fixture(autouse=True)
+def accepted(monkeypatch):
+    """Most tests run as if the Home statement was accepted; test_home checks the lock itself."""
+    try:
+        import anonymizer.app as app_module
+    except ImportError:  # web dependencies missing: nothing to accept
+        yield
+        return
+    monkeypatch.setitem(app_module.ACCEPTANCE, "accepted", True)
+    yield
