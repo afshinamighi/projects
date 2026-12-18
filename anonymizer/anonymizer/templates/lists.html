@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Lists &amp; rules{% endblock %}
+{% block content %}
+<h1>Lists &amp; rules</h1>
+<p class="lead">Saved decisions that are applied to every new run (when “Use saved lists &amp; rules” is ticked).
+  They live only on this computer: <code id="store-path"></code>.
+  The always-replace list contains real personal data — keep it here, don't share or commit it.</p>
+<div id="msg" class="alert hidden"></div>
+
+<section class="card">
+  <h2>Regular expressions</h2>
+  <p class="hint"><strong>Replace</strong>: every match is replaced (e.g. employee numbers <code>EMP-\d{6}</code>, case numbers <code>ZK\d{4}-\d{3}</code>).
+    <strong>Ignore</strong>: a detected value that fully matches is kept (e.g. internal codes the model mistakes for names).</p>
+  <table class="table" id="rules"><thead><tr><th>On</th><th>Name</th><th>Pattern</th><th>Type</th><th>Action</th><th></th></tr></thead><tbody></tbody></table>
+  <form id="rule-form" class="stack">
+    <div class="row wrap">
+      <input id="r-name" placeholder="Name, e.g. Employee number">
+      <input id="r-pattern" class="mono grow" placeholder="Regular expression, e.g. EMP-\d{6}" required>
+      <input id="r-type" class="small-input" placeholder="TYPE" value="CUSTOM" list="type-list" title="Entity type used in the replacement, e.g. <EMPLOYEE_ID>">
+      <select id="r-action"><option value="replace">Replace matches</option><option value="ignore">Ignore matches</option></select>
+      <label class="inline nomargin"><input type="checkbox" id="r-ci"> ignore case</label>
+      <button class="btn primary">Add rule</button>
+    </div>
+    <details>
+      <summary class="muted">Try the pattern on some text</summary>
+      <textarea id="r-sample" rows="3" placeholder="Paste a few lines of example text…"></textarea>
+      <div id="r-result" class="test-result"></div>
+    </details>
+  </form>
+</section>
+
+{% for kind, title, help in [
+  ("deny", "Always replace", "Values that are always replaced, wherever they appear and whatever the model calls them. Filled from ★ in the review or a CSV upload."),
+  ("allow", "Never replace", "Values that are not personal data for you (e.g. “Intake”, your organisation's name). Detections of these are kept automatically. An entry can be limited to one type: “Jansen” as ORGANIZATION does not stop a PERSON Jansen from being replaced.")] %}
+<section class="card" data-kind="{{ kind }}">
+  <div class="row between"><h2>{{ title }} <small class="muted count"></small></h2>
+    <span class="row">
+      <a class="btn ghost small" href="/api/lists/export?kind={{ kind }}">Download CSV</a>
+      <button class="btn ghost small bad" data-clear>Clear all</button>
+    </span></div>
+  <p class="hint">{{ help }}</p>
+  <div class="row wrap">
+    <input class="filter" type="search" placeholder="Search…">
+  </div>
+  <table class="table entries"><thead><tr><th>Value</th><th>Type</th><th>Added</th><th>From</th><th></th></tr></thead><tbody></tbody></table>
+  <form class="row wrap add-form">
+    <input name="value" placeholder="Add a value" required>
+    <input name="type" class="small-input" placeholder="{{ 'any type' if kind == 'allow' else 'TYPE' }}" value="{{ '' if kind == 'allow' else 'PERSON' }}" list="type-list">
+    <button class="btn small">Add</button>
+    <span class="sep"></span>
+    <label class="btn ghost small upload">Upload CSV… <input type="file" accept=".csv,.txt,text/csv,text/plain" hidden></label>
+  </form>
+  <p class="hint">CSV: one value per row in the first column; an optional second column gives the type. Comma, semicolon or tab separated; a header row (“value”, “naam”…) is skipped.
+    Rows without a type get <span class="default-type-label">{{ 'any type' if kind == 'allow' else 'the type typed above' }}</span>.</p>
+</section>
+{% endfor %}
+
+<section class="card">
+  <div class="row between"><h2>Learning from your decisions</h2>
+    <button class="btn ghost small" id="reset-stats">Reset statistics</button></div>
+  <p class="hint">For each entity type, the app counts how often you kept or replaced the model's detections (counts per score band only — no values).
+    When a type is mostly rejected at low scores, it suggests a higher threshold for just that type.</p>
+  <table class="table" id="learning"><thead><tr><th>Type</th><th class="num">Replaced</th><th class="num">Kept</th><th>Own threshold</th><th>Suggestion</th></tr></thead><tbody></tbody></table>
+</section>
+
+<datalist id="type-list">{% for id, label, on in entities %}<option value="{{ id }}">{% endfor %}<option value="CUSTOM"></datalist>
+{% endblock %}
+{% block scripts %}<script>Anon.listsPage();</script>{% endblock %}

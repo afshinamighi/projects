@@ -9,13 +9,14 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import config, deps, scanner
+from .store import KINDS, get_store, validate_pattern
 from .adapters import supported_extensions
 from .engine.run import DONE, REVIEW, RUNS, Run, RunConfig
 
@@ -68,7 +69,7 @@ def new_run_page(request: Request):
         modes=config.REPLACEMENT_MODES, conflicts=config.CONFLICT_POLICIES,
         languages=[(c, config.LANGUAGE_NAMES[c], models.get(c)) for c in config.MODEL_CANDIDATES],
         threshold=config.DEFAULT_THRESHOLD, extensions=supported_extensions(),
-        home=str(Path.home()), prefix=config.OUTPUT_PREFIX,
+        home=str(Path.home()), prefix=config.OUTPUT_PREFIX, saved=get_store().summary(),
     )
 
 
@@ -95,6 +96,11 @@ def setup_page(request: Request):
     return page(request, "setup", check=deps.check_all())
 
 
+@app.get("/lists", response_class=HTMLResponse)
+def lists_page(request: Request):
+    return page(request, "lists", entities=config.ENTITY_CATALOG)
+
+
 @app.get("/instructions", response_class=HTMLResponse)
 def instructions_page(request: Request):
     return page(request, "instructions")
@@ -112,6 +118,8 @@ class RunIn(BaseModel):
     conflict: str = "overwrite"
     hidden_data: Dict[str, bool] = Field(default_factory=dict)
     name_parts: bool = True
+    start_state: str = "approve"
+    use_saved: bool = True
 
 
 @app.post("/api/runs")
@@ -132,6 +140,8 @@ def create_run(body: RunIn):
         threshold=max(0.0, min(1.0, body.threshold)), default_mode=body.default_mode,
         default_custom=body.default_custom, conflict=body.conflict, hidden_data=body.hidden_data,
         name_parts=body.name_parts,
+        start_state=body.start_state if body.start_state in ("approve", "reject", "pending") else "approve",
+        use_saved=body.use_saved,
     )
     run = Run(cfg)
     RUNS[run.id] = run
@@ -242,3 +252,125 @@ def list_dirs(path: Optional[str] = None):
         "parent": str(p.parent) if p.parent != p else None,
         "dirs": [{"name": c.name, "path": str(c)} for c in children],
     }
+
+
+# ---------------------------------------------------------------- saved lists, rules, learning
+class EntryIn(BaseModel):
+    kind: str
+    value: str
+    type: str = "*"
+
+
+class ImportIn(BaseModel):
+    kind: str
+    text: str = Field(max_length=5_000_000)
+    default_type: str = "*"
+
+
+class KindIn(BaseModel):
+    kind: str
+
+
+class RuleIn(BaseModel):
+    name: str = ""
+    pattern: str
+    type: str = "CUSTOM"
+    action: str = "replace"
+    case_insensitive: bool = False
+
+
+class RuleChange(BaseModel):
+    id: str
+    enabled: Optional[bool] = None
+    delete: bool = False
+
+
+class RuleTest(BaseModel):
+    pattern: str
+    case_insensitive: bool = False
+    text: str = Field(default="", max_length=20_000)
+
+
+class ThresholdIn(BaseModel):
+    type: str
+    value: Optional[float] = None
+
+
+def _kind(kind: str) -> str:
+    if kind not in KINDS:
+        raise HTTPException(400, "kind must be 'allow' or 'deny'")
+    return kind
+
+
+@app.get("/api/lists")
+def get_lists():
+    store = get_store()
+    store.reload()
+    return store.as_json()
+
+
+@app.post("/api/lists/add")
+def add_entry(body: EntryIn):
+    added = get_store().add(_kind(body.kind), body.value, body.type)
+    return {"added": added}
+
+
+@app.post("/api/lists/remove")
+def remove_entry(body: EntryIn):
+    return {"removed": get_store().remove(_kind(body.kind), body.value, body.type)}
+
+
+@app.post("/api/lists/clear")
+def clear_list(body: KindIn):
+    get_store().clear(_kind(body.kind))
+    return {"cleared": True}
+
+
+@app.post("/api/lists/import")
+def import_list(body: ImportIn):
+    added, skipped = get_store().import_csv(_kind(body.kind), body.text, body.default_type)
+    return {"added": added, "skipped": skipped}
+
+
+@app.get("/api/lists/export")
+def export_list(kind: str):
+    name = {"deny": "always-replace", "allow": "never-replace"}[_kind(kind)]
+    return Response(get_store().export_csv(kind), media_type="text/csv",
+                    headers={"Content-Disposition": f'attachment; filename="{name}.csv"'})
+
+
+@app.post("/api/rules")
+def add_rule(body: RuleIn):
+    try:
+        rule = get_store().add_rule(body.name, body.pattern, body.type, body.action, body.case_insensitive)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    return {"id": rule.id}
+
+
+@app.post("/api/rules/change")
+def change_rule(body: RuleChange):
+    get_store().set_rule(body.id, enabled=body.enabled, delete=body.delete)
+    return {"ok": True}
+
+
+@app.post("/api/rules/test")
+def test_rule(body: RuleTest):
+    try:
+        rx = validate_pattern(body.pattern, body.case_insensitive)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    matches = [{"start": m.start(), "end": m.end()} for m in rx.finditer(body.text) if m.end() > m.start()][:200]
+    return {"matches": matches}
+
+
+@app.post("/api/thresholds")
+def set_threshold(body: ThresholdIn):
+    get_store().set_threshold(body.type.strip().upper(), body.value)
+    return {"ok": True}
+
+
+@app.post("/api/stats/reset")
+def reset_stats():
+    get_store().reset_stats()
+    return {"ok": True}

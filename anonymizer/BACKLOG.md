@@ -62,6 +62,31 @@ Build order is incremental: each version is usable on its own and adds formats/f
 | 3.11 | Password-protected PDFs | Skipped with a log message; owner-only restrictions removed | ✅ |
 | 3.12 | PDF/A & signatures | Noted in the log (no longer PDF/A; signatures invalid) | ✅ |
 
+## Version 3.1 — Faster review ✅
+
+| ID | Feature | Acceptance criteria | Status |
+|---|---|---|---|
+| 3.1.1 | One checkbox per value | Ticked = replace, unticked = keep (replaces the ✓/✕ buttons) | ✅ |
+| 3.1.2 | Select / deselect all | Header checkbox ticks or unticks every value shown (respects search and filters) | ✅ |
+| 3.1.3 | Start state | New run option: start with all ticked (default, the safe side), all unticked, or undecided | ✅ |
+| 3.1.4 | Per-type bar | Count per type (ticked/total) with one-click tick/untick all of a type | ✅ |
+| 3.1.5 | Sorting | By type, lowest score first (false positives cluster), most occurrences, A–Z | ✅ |
+| 3.1.6 | Keyboard | ↑/↓ move, space tick, enter context, m remember | ✅ |
+
+## Version 3.2 — Lists, rules and learning ✅
+
+| ID | Feature | Acceptance criteria | Status |
+|---|---|---|---|
+| 3.2.1 | Never-replace list | Rejected values (e.g. “Intake”, own organisation) are kept automatically in later runs; per type or any type | ✅ |
+| 3.2.2 | Always-replace list | Values are searched in every document and replaced, whatever type the model gives them | ✅ |
+| 3.2.3 | Remember in review | ★ per value saves the decision to the matching list when files are anonymized | ✅ |
+| 3.2.4 | CSV import / export | Upload a CSV (value [, type]; comma/semicolon/tab; header skipped) to either list; download as CSV | ✅ |
+| 3.2.5 | Regular-expression rules | **Replace** every match (own type, e.g. `<CASE_ID>`) or **ignore** detected values that fully match; on/off per rule; live tester; unsafe patterns (matching empty text) refused | ✅ |
+| 3.2.6 | Per-type learning | Decisions counted per type and score band (no values); suggested per-type threshold with one-click apply | ✅ |
+| 3.2.7 | Lists & rules page | View, search, add, remove, clear; shows where the data is stored | ✅ |
+| 3.2.8 | Pre-decided values visible | Review shows why a value was decided (list / rule) and can still be changed; filter “decided by lists / rules” | ✅ |
+| 3.2.9 | Local and private | Stored in the user's application-data folder (file readable only by the user), never in the project folder; can be switched off per run | ✅ |
+
 ## Version 4 — Excel & PowerPoint 📋
 
 | ID | Feature | Acceptance criteria | Status |
@@ -77,14 +102,14 @@ Build order is incremental: each version is usable on its own and adds formats/f
 | 5.2 | JSON | String values only; keys, numbers and layout kept | 📋 |
 | 5.3 | HTML / HTM | Visible text, `alt`/`title`/`meta` attributes and comments; tags and layout kept | 📋 |
 | 5.4 | XML | Text and attribute values; structure and namespaces kept | 📋 |
-| 5.5 | Allow / deny lists | “Never replace” / “always replace” lists reused in later runs; edit, import, export | 📋 |
+| 5.5 | ~~Allow / deny lists~~ | Moved forward and delivered in 3.2 | ✅ |
 | 5.6 | Save & resume | Review saved automatically; continue after closing the app | 📋 |
 | 5.7 | Mapping file (optional) | Off by default; original → replacement table with a clear warning | 📋 |
 | 5.8 | Mixed-language documents | Language detected per paragraph | 📋 |
 | 5.9 | Large folders | Paging in review; lower memory use | 📋 |
 
-Lists and saved reviews contain real personal data: stored in the app's data folder
-(`~/Library/Application Support/anonymizer/`), saved reviews deleted when a run finishes.
+Saved reviews contain real personal data: stored in the app's data folder (like the lists, see 3.2),
+and deleted when a run finishes.
 
 ## Version 6 — Accuracy & deployment 📋
 
@@ -94,6 +119,8 @@ Lists and saved reviews contain real personal data: stored in the app's data fol
 | 6.2 | Dutch tuning + evaluation | Small labelled NL/EN test set; precision/recall per entity type; tuned scores and context words | 📋 |
 | 6.3 | Docker | Dockerfile + compose bundling Python, models, LibreOffice and Tesseract; folders mounted as volumes | 📋 |
 | 6.4 | Transformer models | Optional `*_trf` / transformer NER for higher accuracy (slower, needs PyTorch) | 📋 |
+| 6.5 | Learned false-positive filter | Small local model on top of Presidio, trained on review decisions (features: type, recognizer, score, capitalisation, word shape, context words — no stored names); measured on the evaluation set (6.2) before it is switched on | 📋 |
+| 6.6 | Train / fine-tune spaCy | Fine-tune the NER models on confirmed annotations from reviews. Needs: an annotation step for missed entities (a reject alone is not enough), thousands of examples, the evaluation set (6.2) to catch regressions, model versioning and rollback, and explicit consent because training data contains real names. Local only | 📋 |
 
 ## Assumptions & out of scope
 

@@ -34,6 +34,8 @@ class RunConfig:
     conflict: str = "overwrite"        # overwrite | skip | number
     hidden_data: Dict[str, bool] = field(default_factory=dict)
     name_parts: bool = True            # also look for first names / surnames separately
+    start_state: str = "approve"       # review starts with every value: approve | reject | pending
+    use_saved: bool = True             # apply saved lists, rules and per-type thresholds; learn from decisions
 
 
 @dataclass
@@ -60,7 +62,7 @@ class Occurrence:
     end: int
     entity_type: str
     score: float
-    source: str                        # detected | propagated | name-part | metadata | manual
+    source: str                        # detected | propagated | name-part | metadata | rule | list | manual
     included: bool = True
 
 
@@ -75,6 +77,8 @@ class Group:
     status: str = "pending"            # pending | approve | reject
     mode: str = "default"              # default | tag | numbered | replaced | custom
     custom: str = ""
+    auto: str = ""                     # why it was pre-decided: "always-replace list", "rule: …", …
+    remember: bool = False             # save the decision to the allow/deny list
 
 
 NAME_PARTICLES = {"de", "van", "der", "den", "het", "ter", "ten", "te", "op", "in", "'t", "von", "zu",
@@ -152,6 +156,7 @@ class Run:
                 group.entity_type = entity_type  # type of the most confident detection
         if source == "manual":
             group.status = "approve"
+        return group
 
     def _remove_occurrence(self, oid: str) -> None:
         occ = self.occurrences.pop(oid)
@@ -170,7 +175,9 @@ class Run:
             self.state = ANALYZING
             self._scan()
             self._analyze()
+            self.apply_saved()
             self.propagate()
+            self.decide_initial()
             n_groups, n_occ = len(self.groups), len(self.occurrences)
             self.log.ok(f"Analysis complete: {n_occ} occurrences of {n_groups} unique values. Waiting for review.")
             self.state = REVIEW
@@ -225,6 +232,11 @@ class Run:
             self.log.warn(f"No spaCy model installed for {LANGUAGE_NAMES.get(l, l)} — language ignored.")
         if not languages:
             raise RuntimeError("None of the selected languages has an installed model.")
+        overrides = self._store().data.thresholds if self.config.use_saved else {}
+        overrides = {t: v for t, v in overrides.items() if t in self.config.entities}
+        if overrides:
+            self.log.info("Per-type thresholds: " + ", ".join(f"{t} {v:.2f}" for t, v in sorted(overrides.items())))
+        floor = min([self.config.threshold, *overrides.values()])
 
         for item in todo:
             try:
@@ -235,7 +247,9 @@ class Run:
                 for idx, seg in enumerate(item.doc.segments):
                     if not seg.strip():
                         continue
-                    for c in analyze_text(seg, item.language, self.config.entities, self.config.threshold):
+                    for c in analyze_text(seg, item.language, self.config.entities, floor):
+                        if c.score < overrides.get(c.entity_type, self.config.threshold):
+                            continue
                         self._add_occurrence(item.id, idx, c.start, c.end, c.entity_type, c.score,
                                              "detected", seg[c.start:c.end])
                         counts[c.entity_type] += 1
@@ -280,10 +294,15 @@ class Run:
         return hits
 
     def _add_hits(self, value, entity_type, score, source, case_sensitive, loose_particles=False) -> int:
-        """Add occurrences of value. A hit that fully covers shorter, non-manual
-        occurrences replaces them (e.g. "Emily Clarke" over a detected "Clarke")."""
-        added = 0
-        for fid, idx, s, e in self._find_all(value, case_sensitive, loose_particles):
+        hits = self._find_all(value, case_sensitive, loose_particles)
+        return len(self._add_spans(hits, entity_type, score, source, value if source == "manual" else None))
+
+    def _add_spans(self, hits, entity_type, score, source, value=None) -> List[Group]:
+        """Add occurrences at the given spans. A hit that fully covers shorter, non-manual
+        occurrences replaces them (e.g. "Emily Clarke" over a detected "Clarke").
+        Returns the group of every added occurrence."""
+        groups = []
+        for fid, idx, s, e in hits:
             overlapping = [self.occurrences[o] for o in self._index[(fid, idx)]
                            if not (e <= self.occurrences[o].start or s >= self.occurrences[o].end)]
             if overlapping:
@@ -294,9 +313,8 @@ class Run:
                 for o in overlapping:
                     self._remove_occurrence(o.id)
             seg = self.file_by_id(fid).doc.segments[idx]
-            self._add_occurrence(fid, idx, s, e, entity_type, score, source, value if source == "manual" else seg[s:e])
-            added += 1
-        return added
+            groups.append(self._add_occurrence(fid, idx, s, e, entity_type, score, source, value or seg[s:e]))
+        return groups
 
     def propagate(self) -> None:
         """Find each detected value also where the model missed it, plus (optionally)
@@ -323,6 +341,64 @@ class Run:
                 if n:
                     self.log.info(f"Name parts: {n} occurrences of separate first names / surnames found.")
 
+    # ------------------------------------------------------------------ saved lists & rules
+    @staticmethod
+    def _store():
+        from ..store import get_store
+
+        return get_store()
+
+    def apply_saved(self) -> None:
+        """Before propagation: 'replace' rules and the always-replace list add occurrences."""
+        if not self.config.use_saved:
+            return
+        store = self._store()
+        with self._lock:
+            for rule in store.active_rules("replace"):
+                rx = rule.compiled()
+                hits = [(f.id, i, m.start(), m.end()) for f in self.analyzed_files()
+                        for i, seg in enumerate(f.doc.segments) for m in rx.finditer(seg) if m.end() > m.start()]
+                groups = self._add_spans(hits, rule.type, 1.0, "rule")
+                for g in groups:
+                    g.status, g.auto = "approve", f"rule: {rule.name}"
+                if hits:
+                    self.log.info(f"Rule “{rule.name}”: {len(groups)} matches.")
+            found = 0
+            for entry in store.data.deny:
+                etype = entry.type if entry.type != "*" else "CUSTOM"
+                hits = self._find_all(entry.value, case_sensitive=False)
+                groups = self._add_spans(hits, etype, 1.0, "list")
+                for g in groups:
+                    g.status, g.auto = "approve", "always-replace list"
+                found += len(groups)
+            if store.data.deny:
+                self.log.info(f"Always-replace list: {len(store.data.deny)} values, {found} occurrences found.")
+
+    def decide_initial(self) -> None:
+        """After propagation: pre-decide values from the saved lists and ignore-rules;
+        everything else starts in the chosen start state."""
+        store = self._store() if self.config.use_saved else None
+        ignore_rules = [(r, r.compiled()) for r in store.active_rules("ignore")] if store else []
+        counts = Counter()
+        for g in self.groups.values():
+            if g.auto or g.status == "approve" and any(self.occurrences[o].source == "manual" for o in g.occurrence_ids):
+                continue
+            if store and store.find("deny", g.value, g.entity_type):
+                g.status, g.auto = "approve", "always-replace list"
+            elif store and store.find("allow", g.value, g.entity_type):
+                g.status, g.auto = "reject", "never-replace list"
+            elif (rule := next((r for r, rx in ignore_rules if rx.fullmatch(g.value)), None)) is not None:
+                g.status, g.auto = "reject", f"ignore rule: {rule.name}"
+            else:
+                g.status = self.config.start_state if self.config.start_state in ("approve", "reject") else "pending"
+                continue
+            counts[g.status] += 1
+        if counts:
+            self.log.info(f"Saved lists and rules decided {sum(counts.values())} values "
+                          f"({counts['approve']} replace, {counts['reject']} keep).")
+        start = {"approve": "ticked (replace)", "reject": "unticked (keep)"}.get(self.config.start_state, "undecided")
+        self.log.info(f"Review starts with all other values {start}.")
+
     def add_manual(self, value: str, entity_type: str) -> int:
         value = value.strip()
         if not value:
@@ -347,6 +423,7 @@ class Run:
                 if d.get("mode") in ("default", "tag", "numbered", "replaced", "custom"):
                     g.mode = d["mode"]
                 g.custom = str(d.get("custom", g.custom))
+                g.remember = bool(d.get("remember", False))
             excluded_set = set(excluded)
             for o in self.occurrences.values():
                 o.included = o.id not in excluded_set
@@ -391,6 +468,7 @@ class Run:
                     per_file[o.file_id][o.segment].append(Replacement(o.start, o.end, texts[g.id]))
                     per_file_counts[o.file_id][g.entity_type] += 1
 
+            self._learn()
             todo = self.analyzed_files()
             self.progress = {"done": 0, "total": len(todo)}
             options = self.config.hidden_data
@@ -432,6 +510,28 @@ class Run:
             if self.report_dir:
                 self.log.write(self.report_dir / f"run_{self.created}.log")
 
+    def _learn(self) -> None:
+        """Save 'remember' decisions to the lists and count decisions per type and score band."""
+        if not self.config.use_saved:
+            return
+        store = self._store()
+        remembered = Counter()
+        for g in self.groups.values():
+            if g.remember and g.status in ("approve", "reject"):
+                kind = "deny" if g.status == "approve" else "allow"
+                if store.add(kind, g.value, g.entity_type, source="review", save=False):
+                    remembered[kind] += 1
+        decisions = []
+        for g in self.groups.values():
+            if g.auto or g.status not in ("approve", "reject"):
+                continue
+            sources = {self.occurrences[o].source for o in g.occurrence_ids}
+            if "detected" in sources:          # only model detections say something about the model
+                decisions.append((g.entity_type, g.max_score, g.status == "approve"))
+        store.record(decisions)               # also saves the remembered entries
+        if remembered:
+            self.log.info(f"Remembered: {remembered['deny']} to always-replace, {remembered['allow']} to never-replace list.")
+
     def _write_report(self) -> None:
         self.report_dir = self.target_root / REPORTS_DIRNAME
         self.report_dir.mkdir(parents=True, exist_ok=True)
@@ -469,7 +569,7 @@ class Run:
                 })
             groups.append({
                 "id": g.id, "value": g.value, "type": g.entity_type, "score": round(g.max_score, 2),
-                "status": g.status, "mode": g.mode, "custom": g.custom,
+                "status": g.status, "mode": g.mode, "custom": g.custom, "auto": g.auto, "remember": g.remember,
                 "count": len(occs), "files": len({o["file"] for o in occs}), "occurrences": occs,
             })
         groups.sort(key=lambda g: (g["type"], -g["count"], g["value"].casefold()))

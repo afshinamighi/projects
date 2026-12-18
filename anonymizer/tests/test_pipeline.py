@@ -41,7 +41,8 @@ def test_full_flow(tmp_path: Path, client):
 
     r = client.post("/api/runs", headers=H, json={
         "source": str(src), "target": str(tgt), "languages": ["en", "nl"], "entities": ENTITIES,
-        "threshold": 0.35, "default_mode": "numbered", "conflict": "overwrite"})
+        "threshold": 0.35, "default_mode": "numbered", "conflict": "overwrite",
+        "start_state": "pending"})
     assert r.status_code == 200, r.text
     run_id = r.json()["id"]
     assert _wait(client, run_id, {"review", "failed"})["state"] == "review"

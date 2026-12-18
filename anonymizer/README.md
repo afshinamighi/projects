@@ -9,8 +9,8 @@ detected value**, and writes anonymized copies to a target folder with the same 
 - 📁 Target folder mirrors the source folder; files are named `anonym_<original name>`
 - 📝 Live log + per-run report (the log never contains the original values)
 
-> **Status:** version 3 — `.txt`, `.md`, Word `.docx`/`.doc` and **PDF**. Excel/PowerPoint (v4) and
-> CSV/JSON/HTML/XML (v5) follow — see [BACKLOG.md](BACKLOG.md).
+> **Status:** version 3.2 — `.txt`, `.md`, Word `.docx`/`.doc`, **PDF**, plus saved lists, regex rules and
+> learning from review decisions. Excel/PowerPoint (v4) and CSV/JSON/HTML/XML (v5) follow — see [BACKLOG.md](BACKLOG.md).
 
 ---
 
@@ -26,12 +26,14 @@ detected value**, and writes anonymized copies to a target folder with the same 
 2. **Detect**: each document's language is detected (English or Dutch). Presidio then finds names, places, organisations,
    e-mail, phone, IBAN, BSN, postcodes, … Every value found is also searched in all other files (*propagation*),
    and first names / surnames of detected persons are searched separately (*name parts*).
-3. **Review**: one row per **unique value** across all files.
-   - ✓ approve (replace) or ✕ reject (keep) — every value must be decided
+3. **Review**: one row per **unique value** across all files. **Ticked = replace**, unticked = keep.
+   - by default every value starts ticked — untick the false positives (other start states: all unticked, or undecided)
+   - header checkbox: tick/untick everything shown; type bar: tick/untick a whole type in one click
+   - sort by lowest score first to bring likely false positives together
+   - keyboard: `↑`/`↓` move, `space` tick, `enter` context, `m` remember
    - expand a row to see each occurrence in context and switch single occurrences off
    - change the entity type if the model got it wrong
-   - bulk approve/reject what the filter shows (e.g. all `EMAIL_ADDRESS`)
-   - add values the model missed (“+ Add missed value”)
+   - ★ remember a decision for future runs; add values the model missed (“+ Add missed value”)
 4. **Write**: copies are written to the target folder; originals are never changed.
 
 ### Word documents (.docx, .doc)
@@ -74,6 +76,25 @@ deleted, then a black box with a white label (e.g. `<PERSON_1>`) is drawn in the
 - **Self-check:** each output is read back and searched for every replaced value; the result is in the log.
 - Lines, frames and layout around the boxes are kept; surrounding text does not move.
 - A redacted PDF/A file is no longer PDF/A, and digital signatures become invalid (both noted in the log).
+
+### Lists, rules and learning (page *Lists & rules*)
+
+| | What it does |
+|---|---|
+| **Never replace** | Values that are not personal data for you (“Intake”, your organisation). Detections are kept automatically. Per type or any type |
+| **Always replace** | Values searched in every document and replaced, whatever the model calls them (e.g. a client list) |
+| **CSV upload** | Fill either list from a CSV: value in the first column, optional type in the second; comma, semicolon or tab; header row skipped |
+| **Regex rules** | *Replace* every match with its own type (e.g. `ZK\d{4}-\d{3}` → `<CASE_ID>`), or *ignore* detected values that fully match. Live tester on the page |
+| **★ Remember** | In the review: saves the decision to the matching list when you anonymize |
+| **Learning** | Counts per entity type how often you kept or replaced the model's detections (counts per score band only, no values). When a type is mostly rejected at low scores, the page suggests a higher threshold for just that type |
+
+- Applied to every run unless you untick *Use saved lists & rules* on the New run page.
+- Values decided by a list or rule are labelled in the review and can still be changed.
+- **Stored only on this computer**, outside the project folder:
+  macOS `~/Library/Application Support/anonymizer/lists.json`, Linux `~/.local/share/anonymizer/`,
+  Windows `%APPDATA%\anonymizer\` (override with the `ANONYMIZER_DATA_DIR` environment variable).
+  The always-replace list contains real names — don't commit or share it.
+- Retraining the spaCy model itself is planned for later (backlog 6.5 / 6.6).
 
 ### Replacement styles
 
@@ -237,6 +258,7 @@ anonymizer/
 │   ├── config.py            settings: entity list, models, prefix, defaults
 │   ├── deps.py              Setup check (packages, models, system tools)
 │   ├── scanner.py           folder walk, mirrored target paths, existing-file policy
+│   ├── store.py             saved lists, regex rules, learning statistics (local app-data folder)
 │   ├── adapters/            one adapter per file format
 │   │   ├── base.py          adapter interface: extract → segments, write ← replacements
 │   │   ├── text.py          .txt / .md (keeps encoding, BOM, line endings)
@@ -252,7 +274,7 @@ anonymizer/
 │   │   └── logbus.py        run log (live + file)
 │   ├── templates/           HTML pages
 │   └── static/              CSS + JavaScript (no external downloads)
-├── tests/                   pytest (unit, Word, PDF, end-to-end)
+├── tests/                   pytest (unit, Word, PDF, lists & rules, end-to-end)
 ├── examples/sample_docs/    fictional EN/NL test documents (txt, md, docx, doc, pdf)
 ├── BACKLOG.md               product backlog per version
 ├── requirements*.txt
@@ -271,6 +293,7 @@ python -m pytest
 ```
 
 The end-to-end test needs an English and a Dutch spaCy model (any size); the `.doc` test needs LibreOffice.
+Tests use a temporary lists folder, never your real lists.
 `tests/fixtures/dossier.fodt` is the LibreOffice source of the Word samples (comments, tracked changes, footnote…);
 `tests/fixtures/make_pdf.py` builds the PDF samples (form, rotated and scanned page, invisible text, attachment…).
 

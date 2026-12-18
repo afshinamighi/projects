@@ -69,7 +69,21 @@
   </section>
 
   <section class="card">
-    <h2><span class="step">4</span> Hidden data to clean</h2>
+    <h2><span class="step">4</span> Review</h2>
+    <div class="field-title">Start the review with every value…</div>
+    <div class="chips">
+      <label class="chip"><input type="radio" name="start_state" value="approve" checked> ticked — replace <small>(recommended)</small></label>
+      <label class="chip"><input type="radio" name="start_state" value="reject"> unticked — keep</label>
+      <label class="chip"><input type="radio" name="start_state" value="pending"> undecided — decide each one</label>
+    </div>
+    <p class="hint">With “ticked” you only untick the false positives; anything you overlook is still replaced (the safe side).</p>
+    <label class="inline"><input type="checkbox" name="use_saved" checked>
+      Use saved lists &amp; rules and learn from my decisions
+      <small class="muted">({{ saved.deny }} always-replace · {{ saved.allow }} never-replace · {{ saved.rules }} rules — <a href="/lists">edit</a>)</small></label>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">5</span> Hidden data to clean</h2>
     <p class="hint">Personal data often hides outside the main text. Applied to Word and PDF files; Excel and PowerPoint (v4) follow. Text files have no hidden data.
       An unticked option leaves that content <strong>untouched and unchecked</strong>.</p>
     <ul class="hint tight">

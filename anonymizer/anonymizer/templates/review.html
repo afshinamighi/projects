@@ -6,27 +6,34 @@
   <h1>Review detected values</h1>
   <a class="muted" href="/runs/{{ run.id }}">← back to log</a>
 </div>
-<p class="lead">Each row is one unique value across all files. <strong>Approve</strong> = replace it, <strong>Reject</strong> = keep it.
-  Expand a row to see every occurrence in context and switch single occurrences off.</p>
+<p class="lead">One row per unique value across all files. <strong>Ticked = replace</strong>, unticked = keep.
+  Use the header checkbox or the type bar to change many at once, then fix the exceptions.
+  <span class="kbd-help">Keys: <kbd>↑</kbd><kbd>↓</kbd> move · <kbd>space</kbd> tick · <kbd>enter</kbd> context · <kbd>m</kbd> remember</span></p>
 
 <div class="card toolbar">
   <div class="row wrap">
     <input id="q" type="search" placeholder="Search values…">
     <select id="f-type"><option value="">All types</option></select>
     <select id="f-status">
-      <option value="">All statuses</option><option value="pending">Pending</option>
-      <option value="approve">Approved</option><option value="reject">Rejected</option>
+      <option value="">All</option><option value="approve">Ticked (replace)</option>
+      <option value="reject">Unticked (keep)</option><option value="pending">Undecided</option>
+      <option value="auto">Decided by lists / rules</option>
+    </select>
+    <select id="sort" title="Sort">
+      <option value="type">Sort: type</option>
+      <option value="score">Sort: lowest score first</option>
+      <option value="count">Sort: most occurrences first</option>
+      <option value="value">Sort: A–Z</option>
     </select>
     <span class="sep"></span>
-    <button class="btn ok small" id="bulk-approve">✓ Approve shown</button>
-    <button class="btn bad small" id="bulk-reject">✕ Reject shown</button>
-  </div>
-  <div class="row wrap">
     <span class="field-title nomargin">Default replacement:</span>
     <select id="default-mode">
       {% for key, label in modes.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
     </select>
     <input id="default-custom" class="hidden" placeholder="custom text">
+  </div>
+  <div class="row wrap">
+    <div id="type-bar" class="type-bar"></div>
     <span class="sep"></span>
     <details class="add-manual">
       <summary class="btn ghost small">+ Add missed value</summary>
@@ -44,8 +51,9 @@
 <div id="empty" class="card empty hidden">No personal data was detected. You can still add missed values above, or write the copies unchanged.</div>
 <table class="table review" id="groups">
   <thead><tr>
-    <th class="c-dec">Decision</th><th>Value</th><th>Type</th><th class="num">Score</th>
-    <th class="num">Found</th><th>Replace with</th><th></th>
+    <th class="c-dec"><input type="checkbox" id="all" title="Tick / untick all shown"></th>
+    <th>Value</th><th>Type</th><th class="num">Score</th>
+    <th class="num">Found</th><th>Replace with</th><th class="c-rem" title="Remember this decision for next runs">Remember</th><th></th>
   </tr></thead>
   <tbody></tbody>
 </table>
